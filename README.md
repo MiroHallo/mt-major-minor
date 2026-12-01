@@ -1,4 +1,4 @@
-# Major and Minor double-couple decomposition of complex earthquake source
+# Major and Minor decomposition of non-DC earthquake source
 
 Major and Minor double-couple decomposition of complex moment tensor preserving dominant PT-axis.
 
