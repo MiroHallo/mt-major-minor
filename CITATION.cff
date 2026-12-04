@@ -7,9 +7,9 @@ authors:
     orcid: "https://orcid.org/0000-0001-5865-7767"
 title: "Major and Minor decomposition of non-DC earthquake source"
 abstract: "Code for decomposition of non-double-couple moment tensors (MTs) with preserved dominant P- or T-axis. The dominant axis direction is preserved for both the major and minor double-couple MTs. The Python script can be used for plotting of the trinity of beach-balls."
-version: "2.2.2"
+version: "2.2.3"
 doi: "10.5281/zenodo.19342063"
-date-released: "2026-04-20"
+date-released: "2026-12-04"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/MiroHallo/mt-major-minor"
 keywords:

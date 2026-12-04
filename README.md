@@ -19,7 +19,7 @@ be used for plotting of the trinity of beach-balls.
 
 ## 1 METHODOLOGY
 
-The suite uses theory by Hallo et al. (2017, 2019).
+The suite uses the theory of tectonics-compatible decomposition of non-double-couple seismic moment tensors by Hallo et al. (2017, 2019). It is especially useful for mid-sized complex tectonic earthquakes.
 
   Hallo, M., Asano, K., Gallovic, F. (2017). Bayesian inference and
 interpretation of centroid moment tensors of the 2016 Kumamoto earthquake
@@ -59,7 +59,7 @@ Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://do
 
   MATLAB: Version R2025b, Codes do not require any additional Matlab Toolboxes
   
-  Python: Version 3.12 or higher
+  Python: Tested on version 3.12
   
   Libraries: matplotlib, numpy, obspy
   
@@ -144,4 +144,4 @@ If you use this tools suite, please cite both the original methodology papers (p
 > Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019). Seismotectonics of the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint movements on strike-slip and reverse faults in inland Japan. Earth, Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://doi.org/10.1186/s40623-019-1016-8)
 
 ### For the specific software version:
-> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v2.2.2) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
+> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v2.2.3) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
