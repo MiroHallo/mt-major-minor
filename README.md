@@ -6,20 +6,53 @@ Major and Minor double-couple decomposition of complex moment tensor preserving 
 [![PAPER](https://img.shields.io/badge/PAPER-10.1186%2Fs40623--017--0721--4-%23007EC6?style=flat)](https://doi.org/10.1186/s40623-017-0721-4)
 [![SOFTWARE](https://img.shields.io/badge/SOFTWARE-10.5281%2Fzenodo.19342063-%23007EC6?style=flat)](https://doi.org/10.5281/zenodo.19342063)
 
-![MATLAB](https://img.shields.io/badge/MATLAB-%23ED7D31?style=flat)
 ![Python](https://img.shields.io/badge/Python-%233776AB?style=flat&logo=python&logoColor=white)
 [![PEP8](https://img.shields.io/badge/code%20style-pep8-brightgreen?style=flat&labelColor=%233776AB)](https://www.python.org/dev/peps/pep-0008/)
+![MATLAB](https://img.shields.io/badge/MATLAB-%23ED7D31?style=flat)
 
 ---
 
-This tool is intended for decomposition of non-double-couple seismic moment 
-tensors (MTs) with preserved dominant P- or T-axis. The dominant axis direction 
-is preserved for both the Major and Minor double-couple MTs. The Python script can 
-be used for plotting of the trinity of beach-balls.
+This software package decomposes a non-double-couple (non-DC) seismic moment tensor
+into two double-couple (DC) seismic moment tensors consistent with the tectonic
+stress field (by preserving the dominant eigenvector, i.e., P or T axis).  The tool
+is particularly useful for complex tectonic earthquakes characterized by significant
+CLVD and DC components, where the isotropic (ISO) is negligible. This package features a
+dual-language implementation (users can use either Python or MATLAB interchangeably).
 
 ## 1 METHODOLOGY
 
-The suite uses the theory of tectonics-compatible decomposition of non-double-couple seismic moment tensors by Hallo et al. (2017, 2019). It is especially useful for mid-sized complex tectonic earthquakes.
+The suite uses the theory of tectonics-compatible decomposition of non-double-couple
+(non-DC) seismic moment tensors (MT) by Hallo et al. (2017, 2019). It decomposes a MT
+with **significant CLVD** component into **major DC** and **minor DC** sources
+preserving directions of the three principal stress axes (P-, T- and N-axis). Let us
+assume eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
+V1, V2, and V3. Then, Hallo et al. (2017) defined the major and minor DC moment tensors as
+MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
+MT<sub>minor</sub> = L3(-V1<sup>T</sup>V1 + V3<sup>T</sup>V3). In such formulation,
+the major MT is the best DC approximation of a shear seismic source, under additional 
+assumption of preserved main principal stress axis (axis with L1) of the major and minor MTs.
+The full potential of this method has been demonstrated by Hallo et al. (2019) on the 2018
+northern Osaka M6.1 earthquake.
+
+Note that this novel definition, originally formulated by Hallo et al. (2017), differs from
+previous decomposition schemes (such as ISO/CLVD/DC or classical major/minor DC decompositions).
+
+Next, there are two main tectonic regimes allowing complex faulting, both of which
+are encompassed by the decomposition definition above (based on the sign of L1):
+
+*   **Dominant horizontal σ<sub>1</sub>**
+    *   σ<sub>1</sub> >> σ<sub>2</sub> ≥ σ<sub>3</sub>.
+    *   Allows for occurrence of active strike-slip and reverse faults.
+    *   Eigenvalue L1 < 0.
+    *   Preserved P-axis of the major and minor MTs.
+    *   E.g., northern Osaka area (Hallo et al., 2019).
+
+*   **Dominant horizontal σ<sub>3</sub>**
+    *   σ<sub>1</sub> ≥ σ<sub>2</sub> >> σ<sub>3</sub>.
+    *   Allows for occurrence of active strike-slip and normal faults.
+    *   Eigenvalue L1 > 0.
+    *   Preserved T-axis of the major and minor MTs.
+    *   E.g., Kumamoto area (Hallo et al., 2017).
 
   Hallo, M., Asano, K., Gallovic, F. (2017). Bayesian inference and
 interpretation of centroid moment tensors of the 2016 Kumamoto earthquake
@@ -32,21 +65,24 @@ Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://do
 
 ## 2 TECHNICAL IMPLEMENTATION
 
-*  MATLAB, Python3
-*  Matrix Methods
-*  Cross-Platform (Windows, Linux, macOS)
-*  Portable Paths
+Python or MATLAB, Matrix Methods, Cross-Platform (Windows, Linux, macOS)
+
+*  Dual-language implementation using identical mathematical logic (users can use either Python or MATLAB interchangeably).
 *  Robust ASCII input parser
-*  High-resolution image exports
+*  High-quality figures and standard ASCII text files
 
 ## 3 PACKAGE CONTENT
 
-1. `maj_min_dc.m` - Decomposition of seismic moment tensors into Major and Minor sub-sources
-2. `example_mt.txt` - Example of text file with input moment tensors
-3. `plot_maj_min_dc.py` - Python code for plotting trinity of beach-balls
-4. `requirements.txt` - pip requirements file for instalation of dependencies
+1. `maj_min_dc.py` - Main Python execution script for the Major and Minor decomposition
+2. `maj_min_dc_plot.py` - Python script for plotting trinity of beach-balls (both Standalone or Library mode)
+3. `maj_min_dc.m` - Main MATLAB execution script for the Major and Minor decomposition
+4. `example_mt.txt` - Example of ASCII text file with input moment tensors
+5. `requirements.txt` - Pip requirements file for automated installation of dependencies (Python)
 
 ## 4 RELEASE HISTORY (MAJOR VERSIONS)
+
+*   **3.0 — Python Release** | December 2026
+    *   Dual-Language Implementation: Complete transition from MATLAB to Python 3.9+ architecture.
 
 *   **2.0 — Refactored Release** | April 2026
     *   Modernization: Fully ported to MATLAB R2025b with industry-standard directory structure
@@ -57,31 +93,41 @@ Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://do
 
 ## 5 REQUIREMENTS
 
-  MATLAB: Version R2025b, Codes do not require any additional Matlab Toolboxes
-  
-  Python: Tested on version 3.12
-  
-  Libraries: matplotlib, numpy, obspy
-  
-  Install dependencies via pip:
+Python: Version 3.9 or higher (tested on 3.14.4)
+
+Python Libraries: matplotlib, numpy, obspy
+
+Install Python dependencies via pip:
 
 ```bash
 pip install -r requirements.txt
 ```
 
+MATLAB: Tested on version R2018b, R2025b
+
+MATLAB Toolboxes: Codes do not require any additional Matlab Toolboxes.
+
 ## 6 USAGE
 
-1. Prepare your `example_mt.txt` input file (Moment tensors in Harvard notation)
-2. Open MATLAB
-3. Run the main script: `maj_min_dc.m`
-4. Check the `/results` folder for high-resolution outputs
-5. Set and run the python tool: `python3 plot_maj_min_dc.py`
-6. Check for high-resolution outputs from python tool
+### 6.1. Python Execution
 
-### Server Execution
+1. Prepare your `example_mt.txt` input ASCII file
+2. Execute the main script: `python3 maj_min_dc.py`
+3. Check the `results` directory for output figures and the ASCII text files
+
+*  Optional: Set and run the python plotting tool: `python3 maj_min_dc_plot.py`
+
+### 6.2. MATLAB Execution
+
+1. Prepare your `example_mt.txt` input ASCII file
+1. Open MATLAB
+3. Run the main script: `maj_min_dc.m`
+4. Check the `results` directory for output figures and the ASCII text files
+
+### 6.3. Server Execution
 If you run scripts on a server without a graphical user interface (e.g., Linux cluster, Docker container, or cloud instance):
-* **MATLAB:** Run with `matlab -nodisplay -nosplash -nodesktop -r "run('maj_min_dc.m'); exit;"`
 * **Python:** Set `export MPLBACKEND=Agg` (Linux)  or `$env:MPLBACKEND="Agg"` (Windows) before execution
+* **MATLAB:** Run with `matlab -nodisplay -nosplash -nodesktop -r "run('example.m'); exit;"`
 
 ## 7 EXAMPLE OUTPUT
 
@@ -144,4 +190,4 @@ If you use this tools suite, please cite both the original methodology papers (p
 > Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019). Seismotectonics of the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint movements on strike-slip and reverse faults in inland Japan. Earth, Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://doi.org/10.1186/s40623-019-1016-8)
 
 ### For the specific software version:
-> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v2.2.3) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
+> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.0) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)

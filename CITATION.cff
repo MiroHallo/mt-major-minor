@@ -6,10 +6,10 @@ authors:
     given-names: "Miroslav"
     orcid: "https://orcid.org/0000-0001-5865-7767"
 title: "Major and Minor decomposition of non-DC earthquake source"
-abstract: "Code for decomposition of non-double-couple moment tensors (MTs) with preserved dominant P- or T-axis. The dominant axis direction is preserved for both the major and minor double-couple MTs. The Python script can be used for plotting of the trinity of beach-balls."
-version: "2.2.3"
+abstract: "This software package decomposes a non-double-couple (non-DC) seismic moment tensor into two double-couple (DC) seismic moment tensors consistent with the tectonic stress field (by preserving the dominant eigenvector, i.e., P or T axis).  The tool is particularly useful for complex tectonic earthquakes characterized by significant CLVD and DC components, where the isotropic (ISO) is negligible. This package features a dual-language implementation (users can use either Python or MATLAB interchangeably)."
+version: "3.0"
 doi: "10.5281/zenodo.19342063"
-date-released: "2026-12-04"
+date-released: "2026-12-07"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/MiroHallo/mt-major-minor"
 keywords:
