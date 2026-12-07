@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# =============================================================================
+# PLOT TRINITY OF BEACH-BALLS FROM MAJOR AND MINOR DC-MT DECOMPOSITION
+#
+# Author: Miroslav HALLO, Charles University
+# E-mail: hallo@karel.troja.mff.cuni.cz
+# Revision 2017/02: The first version of the function
+# Revision 2018/12: Enhanced version
+# Revision 2026/04: New Python version
+# Tested with: Python 3.14.4, Matplotlib 3.11.2, NumPy 2.5.5, ObsPy 1.5.2
+# Method:
+# Hallo, M., Asano, K., Gallovic, F. (2017): Bayesian inference and
+#      interpretation of centroid moment tensors of the 2016 Kumamoto
+#      earthquake sequence, Kyushu, Japan, Earth, Planets and Space, 69:134.
+#      https://doi.org/10.1186/s40623-017-0721-4
+# Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019): Seismotectonics of
+#      the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint
+#      movements on strike-slip and reverse faults in inland Japan, Earth,
+#      Planets and Space, 71:34. https://doi.org/10.1186/s40623-019-1016-8
+#
+# Copyright (C) 2017,2018,2026 Miroslav Hallo
+#
+# This program is published under the GNU General Public License (GNU GPL).
+#
+# This program is free software: you can modify it and/or redistribute it
+# or any derivative version under the terms of the GNU General Public
+# License as published by the Free Software Foundation, either version 3
+# of the License, or (at your option) any later version.
+#
+# This code is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY. We would like to kindly ask you to acknowledge the authors
+# and don't remove their names from the code.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+#
+# =============================================================================
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Union
+
+import matplotlib.pyplot as plt
+import numpy as np
+from obspy.imaging.beachball import beach as bb, mt2plane, MomentTensor
+
+
+# =============================================================================
+# CLASSES
+# =============================================================================
+
+@dataclass
+class TrinityClass:
+    sdr: np.ndarray
+    mt_deviatoric: np.ndarray
+    mt_major: np.ndarray
+    mt_minor: np.ndarray
+    ratio_major: float
+    ratio_minor: float
+    facecolor: str = 'crimson'
+
+
+# =============================================================================
+# INPUT PARAMETERS
+# =============================================================================
+
+# Strike, Dip, Rake of the Full non-DC moment tensor
+# Deviatoric non-DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Major DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Minor DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Scalar seismic moment ratio of the Major DC moment tensor
+# Scalar seismic moment ratio of the Minor DC moment tensor
+# Color of beach-balls
+
+CURRENT_EVENT = TrinityClass(
+    sdr=np.array([52.4, 76.8, 163.7]),
+    mt_deviatoric=np.array([1.1067, 1.5367, -2.6433, 0.26, 0.08, -0.720]),
+    mt_major=np.array([0.2192, 1.4434, -1.6626, 0.58336, -0.035697, -0.5216]),
+    mt_minor=np.array([0.8875, 0.09331, -0.98077, -0.32336, 0.1157, -0.1984]),
+    ratio_major=0.632,
+    ratio_minor=0.368,
+    facecolor='crimson',
+)
+
+# Output path
+OUTPUT_PATH = 'out'
+
+# Dots per inch for output figures
+DPI = 600
+
+
+# =============================================================================
+# FUNCTIONS
+# =============================================================================
+
+# Plot trinity of beach-balls
+def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
+                    dpi: int = 600, plabels: bool = True) -> None:
+    """
+    Plot trinity of beach-balls.
+
+    Args:
+        inp (TrinityClass): Contains input parameters for trinity of MTs.
+        base_path (Union[Path, str]): Full path for output files.
+        dpi (int): Dots per inch for output figures.
+        plabels (bool): Display ratio values above DC MTs?
+    Returns:
+        None
+    """
+    # Constants
+    lw_out = 0.8  # Linewidth of outher circle
+    lw_in = 0.4  # Linewidth of inner lines (in full MT)
+    lw_dc = 0.8  # Linewidth of DC focal planes (in full MT)
+    cm_to_inch = 1 / 2.54
+
+    # Check inputs
+    if not isinstance(base_path, (Path, str)):
+        raise ValueError("base_path must be a Path or str")
+    if isinstance(dpi, bool) or not isinstance(dpi, int):
+        raise ValueError("dpi must be an integer number")
+    if not isinstance(plabels, bool):
+        raise ValueError("plabels must be a bool")
+
+    # Prepare output path
+    base_path = Path(base_path)
+    base_path.parent.mkdir(parents=True, exist_ok=True)
+    full_mt_path = base_path.with_name(f"{base_path.name}_deviatoric_MT.png")
+    trinity_path = base_path.with_name(f"{base_path.name}_trinity_MT.png")
+
+    # Prepare moment tensors
+    mt0 = inp.mt_deviatoric
+    mt1 = inp.mt_major
+    mt2 = inp.mt_minor
+    sdr1 = mt2plane(MomentTensor(mt1, 1))
+    sdr2 = mt2plane(MomentTensor(mt2, 1))
+
+    # Prepare beach-ball size
+    rat = inp.ratio_major + inp.ratio_minor
+    if rat > 0:
+        na1 = inp.ratio_major/rat * 200.0
+        na2 = inp.ratio_minor/rat * 200.0
+    else:
+        na1 = 0.0
+        na2 = 0.0
+
+    # ------------------------------------
+    # Plot input non-DC moment tensor
+    fig = plt.figure(figsize=(6 * cm_to_inch, 6 * cm_to_inch))
+    ax = plt.axes()
+    plt.axis('off')
+    plt.axis('equal')
+    ax.axes.get_xaxis().set_visible(False)
+    ax.axes.get_yaxis().set_visible(False)
+
+    #  Input deviatoric (non-DC) MT
+    full = bb(mt0.flatten(), xy=(0, 0), linewidth=lw_in,
+              facecolor=inp.facecolor, edgecolor='black', zorder=1, width=200)
+    ax.add_collection(full)
+    dc_lines = bb(inp.sdr, xy=(0, 0), linewidth=lw_dc, facecolor='none',
+                  edgecolor='gray', zorder=2, nofill=True, width=200)
+    ax.add_collection(dc_lines)
+    out_circ = plt.Circle((0, 0), radius=200/2, facecolor='none',
+                          edgecolor='black', linewidth=lw_out, zorder=3)
+    ax.add_patch(out_circ)
+
+    # Text labels
+    if plabels:
+        ax.text(0, 100 + 20, "Input deviatoric MT",
+                ha='center', va='top', fontsize=9)
+
+    # Save file
+    full_mt_path = Path(full_mt_path)
+    full_mt_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(full_mt_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    print(f"[+] SUCCESS: Saved to '{full_mt_path}'")
+
+    # ------------------------------------
+    # Plot trinity of beach-balls
+    fig = plt.figure(figsize=(18 * cm_to_inch, 6 * cm_to_inch))
+    ax = plt.axes()
+    plt.axis('off')
+    plt.axis('equal')
+    ax.axes.get_xaxis().set_visible(False)
+    ax.axes.get_yaxis().set_visible(False)
+
+    # 1. Major DC MT
+    if na1 > 1e-3:
+        full = bb(sdr1, xy=(0, 0), linewidth=0,
+                  facecolor='black', edgecolor='black', zorder=1, width=na1)
+        ax.add_collection(full)
+        out_circ = plt.Circle((0, 0), radius=na1/2, facecolor='none',
+                              edgecolor='black', linewidth=lw_out, zorder=2)
+        ax.add_patch(out_circ)
+
+    # 2. Minor DC MT
+    if na2 > 1e-3:
+        full = bb(sdr2, xy=(200, 0), linewidth=0,
+                  facecolor='black', edgecolor='black', zorder=1, width=na2)
+        ax.add_collection(full)
+        out_circ = plt.Circle((200, 0), radius=na2/2, facecolor='none',
+                              edgecolor='black', linewidth=lw_out, zorder=2)
+        ax.add_patch(out_circ)
+
+    # 3. Total non-DC MT
+    full = bb(mt1.flatten()+mt2.flatten(), xy=(400, 0), linewidth=lw_in,
+              facecolor=inp.facecolor, edgecolor='black', zorder=1, width=200)
+    ax.add_collection(full)
+    dc_lines = bb(inp.sdr, xy=(400, 0), linewidth=lw_dc, facecolor='none',
+                  edgecolor='gray', zorder=2, nofill=True, width=200)
+    ax.add_collection(dc_lines)
+    out_circ = plt.Circle((400, 0), radius=200/2, facecolor='none',
+                          edgecolor='black', linewidth=lw_out, zorder=3)
+    ax.add_patch(out_circ)
+
+    # Text labels
+    if plabels:
+        ax.text(0, 100 + 20, f"Major DC ({inp.ratio_major * 100:.1f} %)",
+                ha='center', va='top', fontsize=9)
+        ax.text(200, 100 + 20, f"Minor DC ({inp.ratio_minor * 100:.1f} %)",
+                ha='center', va='top', fontsize=9)
+        ax.text(400, 100 + 20, "Total (100 %)",
+                ha='center', va='top', fontsize=9)
+
+    # Save file
+    trinity_path = Path(trinity_path)
+    trinity_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(trinity_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    print(f"[+] SUCCESS: Saved to '{trinity_path}'")
+
+
+# -----------------------------------------------------------------------------
+# Main function (plot trinity of beach-balls from CURRENT_EVENT)
+def main():
+    """
+    Main function for standalone execution (plot trinity of beach-balls).
+
+    - Read moment tensors and scalar seismic moment ratio from CURRENT_EVENT.
+    - Plot trinity of beach-balls.
+    - Save results into OUTPUT_PATH.
+    """
+    print("-" * 50)
+
+    print("[*] Plot trinity of beach-balls")
+    plot_bb_trinity(CURRENT_EVENT, OUTPUT_PATH, DPI, True)
+
+
+# -----------------------------------------------------------------------------
+# Entry point
+if __name__ == "__main__":
+    main()

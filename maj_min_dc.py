@@ -1,0 +1,468 @@
+#!/usr/bin/env python3
+# =============================================================================
+# DECOMPOSE SEISMIC NON-DC MOMENT TENSOR INTO MAJOR AND MINOR DC MOMENT TENSORS
+#
+# Author: Miroslav HALLO
+# E-mail: hallo@karel.troja.mff.cuni.cz
+# Tested with: Python 3.14.4, NumPy 2.5.5
+# Description: This software package decomposes a non-double-couple (non-DC)
+#              seismic moment tensor into two double-couple (DC) seismic moment
+#              tensors consistent with the tectonic stress field (by preserving
+#              the dominant eigenvector, i.e., P or T axis). It is in accord
+#              with Hallo et al. (2017, 2019). The tool is particularly useful
+#              for complex tectonic earthquakes characterized by significant
+#              CLVD and DC components, where the isotropic (ISO) is negligible.
+# Method:
+# Hallo, M., Asano, K., Gallovic, F. (2017): Bayesian inference and
+#      interpretation of centroid moment tensors of the 2016 Kumamoto
+#      earthquake sequence, Kyushu, Japan, Earth, Planets and Space, 69:134.
+#      https://doi.org/10.1186/s40623-017-0721-4
+# Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019): Seismotectonics of
+#      the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint
+#      movements on strike-slip and reverse faults in inland Japan, Earth,
+#      Planets and Space, 71:34. https://doi.org/10.1186/s40623-019-1016-8
+#
+# Copyright (C) 2026 Miroslav Hallo
+#
+# This program is published under the GNU General Public License (GNU GPL).
+#
+# This program is free software: you can modify it and/or redistribute it
+# or any derivative version under the terms of the GNU General Public
+# License as published by the Free Software Foundation, either version 3
+# of the License, or (at your option) any later version.
+#
+# This code is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY. We would like to kindly ask you to acknowledge the authors
+# and don't remove their names from the code.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program. If not, see <http://www.gnu.org/licenses/>.
+#
+# =============================================================================
+
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+from maj_min_dc_plot import TrinityClass, plot_bb_trinity
+
+
+# =============================================================================
+# GLOBAL PARAMETERS
+# =============================================================================
+
+# ASCII text file with Moment Tensors in Harvard notation (GCMT format).
+#    [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp, Text]
+#    Note: Input components can be in normalized units (arbitrary scale).
+#    The decomposition preserves relative ratios, not absolute seismic moments.
+INPUT_FILE = 'example_mt.txt'
+
+
+# =============================================================================
+# FUNCTIONS
+# =============================================================================
+
+# Convert moment tensor: from 1x6 vector to 3x3 symmetric matrix
+def vec2mat(mt_vec: np.ndarray) -> np.ndarray:
+    """
+    Converts a 6-component symmetric tensor [M11, M22, M33, M12, M13, M23]
+    into a 3x3 symmetric matrix. Works for both Harvard and Aki & Richards.
+    """
+    mt_vec = np.asarray(mt_vec, dtype=float)
+    if mt_vec.shape != (6,):
+        raise ValueError(f"Expected 6 components, got shape {mt_vec.shape}")
+
+    return np.array([
+        [mt_vec[0], mt_vec[3], mt_vec[4]],
+        [mt_vec[3], mt_vec[1], mt_vec[5]],
+        [mt_vec[4], mt_vec[5], mt_vec[2]]
+    ], dtype=float)
+
+
+# -----------------------------------------------------------------------------
+# Convert moment tensor: from 3x3 symmetric matrix to 1x6 vector
+def mat2vec(mt_mat: np.ndarray) -> np.ndarray:
+    """
+    Converts a 3x3 symmetric matrix into a 6-component vector
+    [M11, M22, M33, M12, M13, M23]. Works for both Harvard and Aki & Richards.
+    """
+    mt_mat = np.asarray(mt_mat, dtype=float)
+    if mt_mat.shape != (3, 3):
+        raise ValueError(f"Expected 3x3 matrix, got shape {mt_mat.shape}")
+
+    return np.array([
+        mt_mat[0, 0], mt_mat[1, 1], mt_mat[2, 2],
+        mt_mat[0, 1], mt_mat[0, 2], mt_mat[1, 2]
+    ], dtype=float)
+
+
+# -----------------------------------------------------------------------------
+# Convert moment tensor (1x6 vector): from Harvard to Aki and Richards notation
+def hrv2ar(mt: np.ndarray) -> np.ndarray:
+    """
+    Converts seismic moment tensor from Harvard (GCMT) to Aki and Richards.
+    From [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp] to [Mxx, Myy, Mzz, Mxy, Mxz, Myz].
+
+    Args:
+        mt (np.ndarray): Seismic moment tensor in Harvard (GCMT) notation.
+    Returns:
+        mt_a (np.ndarray): Seismic moment tensor in Aki and Richards notation.
+    """
+    mt = np.asarray(mt, dtype=float)
+    if mt.shape != (6,):
+        raise ValueError(
+            f"Expected 1D array of 6 components, got shape {mt.shape}"
+        )
+
+    # Reorder: [Mtt, Mpp, Mrr, Mtp, Mrt, Mrp]
+    mt_a = mt[[1, 2, 0, 5, 3, 4]].copy()
+
+    # Flip signs for Mxy (-Mtp) and Myz (-Mrp)
+    mt_a[[3, 5]] = -mt_a[[3, 5]]
+
+    return mt_a
+
+
+# -----------------------------------------------------------------------------
+# Convert moment tensor (1x6 vector): from Aki and Richards to Harvard notation
+def ar2hrv(mt_a: np.ndarray) -> np.ndarray:
+    """
+    Converts seismic moment tensor from Aki and Richards to Harvard (GCMT).
+    From [Mxx, Myy, Mzz, Mxy, Mxz, Myz] to [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp].
+
+    Args:
+        mt_a (np.ndarray): Seismic moment tensor in Aki and Richards notation.
+    Returns:
+        mt (np.ndarray): Seismic moment tensor in Harvard (GCMT) notation.
+    """
+    mt_a = np.asarray(mt_a, dtype=float)
+    if mt_a.shape != (6,):
+        raise ValueError(
+            f"Expected 1D array of 6 components, got shape {mt_a.shape}"
+        )
+
+    # Reorder: [Mzz, Mxx, Myy, Mxz, Myz, Mxy]
+    mt = mt_a[[2, 0, 1, 4, 5, 3]].copy()
+
+    # Flip signs for Mrp (-Myz) and Mtp (-Mxy)
+    mt[[4, 5]] = -mt[[4, 5]]
+
+    return mt
+
+
+# -----------------------------------------------------------------------------
+# Decompose moment tensor into source components
+def decomposition(m: np.ndarray) -> tuple:
+    """
+    Determines source components from a 3x3 seismic moment tensor defined in
+    Cartesian coordinates by Aki and Richards (North, East, Down).
+
+    Args:
+        m (np.ndarray): 3x3 symmetric moment tensor matrix (Aki and Richards).
+    Returns:
+        tuple:
+            - strikes (np.ndarray): Strike angles [deg] for both nodal planes
+            - dips (np.ndarray): Dip angles [deg] for both nodal planes
+            - rakes (np.ndarray): Rake angles [deg] for both nodal planes
+            - iso (float): Isotropic (volumetric) fraction [-1 to 1]
+            - clvd (float): Compensated Linear Vector Dipole fraction [-1 to 1]
+            - dc (float): Double-Couple fraction [0 to 1]
+    """
+    m = np.asarray(m, dtype=float)
+    if m.shape != (3, 3):
+        raise ValueError(f"Expected 3x3 matrix, got shape {m.shape}")
+
+    # Check for zero matrix
+    max_eig_m = float(np.max(np.abs(np.linalg.eigvalsh(m))))
+    if max_eig_m < 1e-12:
+        zeros = np.zeros(2, dtype=float)
+        return zeros, zeros.copy(), zeros.copy(), 0.0, 0.0, 0.0
+
+    # Volumetric part and deviatoric moment tensor
+    trace_val = np.trace(m) / 3.0
+    iso = float(trace_val / max_eig_m)
+    m_dev = m - np.diag([trace_val, trace_val, trace_val])
+
+    # Check if deviatoric part is zero (pure isotropic source)
+    max_eig_dev = float(np.max(np.abs(np.linalg.eigvalsh(m_dev))))
+    if max_eig_dev < 1e-12:
+        zeros = np.zeros(2, dtype=float)
+        return zeros, zeros.copy(), zeros.copy(), iso, 0.0, 0.0
+
+    # Eigenvalues and eigenvectors of deviatoric tensor (sorted ascending)
+    e_dev, v = np.linalg.eigh(m_dev)
+
+    # Vectors sum and difference of T-axis (index 2) and P-axis (index 0)
+    vec_plus = v[:, 0] + v[:, 2]
+    vec_plus = vec_plus / np.linalg.norm(vec_plus)
+
+    vec_minus = v[:, 0] - v[:, 2]
+    vec_minus = vec_minus / np.linalg.norm(vec_minus)
+
+    dips = np.zeros(2, dtype=float)
+    strikes = np.zeros(2, dtype=float)
+    rakes = np.zeros(2, dtype=float)
+
+    # Compute parameters for both nodal planes:
+    # Plane 1: n = vec_plus, u = vec_minus
+    # Plane 2: n = vec_minus, u = vec_plus
+    pairs = [
+        (vec_plus.copy(), vec_minus.copy()),
+        (vec_minus.copy(), vec_plus.copy()),
+    ]
+
+    for i, (n1, u1) in enumerate(pairs):
+        # Fault normal has negative z-component
+        if n1[2] > 0:
+            n1 = -n1
+
+        # Correct for right sense of displacement
+        if (n1 @ m @ u1 + u1 @ m @ n1) < 0:
+            u1 = -u1
+
+        # Dip [deg]
+        dips[i] = np.degrees(np.arccos(np.clip(np.abs(n1[2]), 0.0, 1.0)))
+
+        # Strike [deg] in range [0, 360)
+        strike = np.degrees(np.arctan2(-n1[0], n1[1]))
+        if strike < 0:
+            strike += 360.0
+        strikes[i] = strike
+
+        # Rake [deg] in range [-180, 180]
+        h_strike = np.array([
+            np.cos(np.radians(strike)),
+            np.sin(np.radians(strike)),
+            0.0
+        ])
+        rake = np.degrees(np.arccos(np.clip(np.dot(h_strike, u1), -1.0, 1.0)))
+        if u1[2] > 0:
+            rake = -rake
+        rakes[i] = rake
+
+    # Relative fractions of CLVD and DC components
+    ind = int(np.argmin(np.abs(e_dev)))
+    epsilon = e_dev[ind] / np.max(np.abs(e_dev))
+    clvd = float(-2.0 * epsilon * (1.0 - abs(iso)))
+    dc = float(1.0 - abs(clvd) - abs(iso))
+
+    return strikes, dips, rakes, iso, clvd, dc
+
+
+# -----------------------------------------------------------------------------
+# Main function
+def main():
+    """
+    Decomposes a non-DC seismic moment tensor into two DC moment tensors
+
+    - Read non-DC moment tensors from the INPUT_FILE.
+    - Decomposes a non-DC seismic moment tensor.
+    - Plot trinity of beach-balls.
+    - Save results.
+    """
+    print("-" * 50)
+
+    # Get the directory where the current script is located
+    proj_root = Path(__file__).parent.resolve()
+
+    # Create directory for results
+    res_dir = proj_root / "results"
+    res_dir.mkdir(parents=True, exist_ok=True)
+
+    # Prepare timestamp (Format: yyyyMMdd_HHmmss)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # -------------------------------------------
+    # Read input non-DC MTs from the ASCII text file
+    print("[*] Read input file")
+    input_path = Path(INPUT_FILE)
+    if not input_path.is_file():
+        print(f"[!] ERROR: Input file '{INPUT_FILE}' not found!")
+        return
+
+    try:
+        mt_rows = []
+        labels = []
+        with input_path.open('r', encoding='utf-8') as f:
+            for line in f:
+                # Remove comments (#) and white spaces on edges
+                clean_line = line.split('#', 1)[0].strip()
+                if not clean_line:
+                    continue
+                # Split to 6 numbers + string
+                parts = clean_line.split(maxsplit=6)
+                if len(parts) < 6:
+                    raise ValueError(
+                        f"Line has fewer than 6 columns: '{clean_line}'"
+                    )
+                nums = []
+                for x in parts[:6]:
+                    nums.append(float(x))
+                mt_rows.append(nums)
+                # String labels
+                if len(parts) > 6:
+                    labels.append(parts[6])
+                else:
+                    labels.append("")
+
+        mt_array = np.array(mt_rows, dtype=float)
+        total = len(mt_array)
+        num_digits = len(str(total))
+        if total == 0:
+            print("[!] ERROR: No moment tensors in the input file")
+            return
+    except Exception as e:
+        print(f"[!] ERROR reading file: {e}")
+        return
+
+    # -------------------------------------------
+    print("[*] Process all moment tensors")
+    for eve in range(total):
+        # Prepare moment tensor
+        mt_full_hrv = mt_array[eve]
+        # Prepare event string - number
+        eve_num = str(eve + 1).zfill(num_digits)
+        # Prepare event string - label
+        raw_text = "_".join(labels[eve].split())
+        eve_name = ""
+        for char in raw_text:
+            if char.isalnum() or char == "_":
+                eve_name += char
+        if eve_name:
+            eve_name = f"{eve_num}_{eve_name}"
+        else:
+            eve_name = f"{eve_num}"
+
+        # Convert MT from Harvard (GCMT) to Aki and Richards notation
+        mt = hrv2ar(mt_full_hrv)
+
+        # 3x3 matrix (Aki & Richards notation)
+        mt3 = vec2mat(mt)
+
+        # Check zero MT
+        eigvals_orig = np.linalg.eigvalsh(mt3)
+        max_orig = float(np.max(np.abs(eigvals_orig)))
+        if max_orig < 1e-12:
+            print(f"[!] WARNING: MT {eve_name} has zero moment tensor!")
+            continue
+
+        # Decompose full MT
+        strikes_f, dips_f, rakes_f, iso_f, clvd_f, dc_f = decomposition(mt3)
+
+        iso_pct = iso_f * 100.0
+        clvd_pct = clvd_f * 100.0
+        dc_pct = dc_f * 100.0
+
+        # Remove ISO (isotropic component)
+        trace_val = np.trace(mt3) / 3.0
+        iso = trace_val / max_orig
+        mt3 = mt3 - np.diag([trace_val, trace_val, trace_val])
+
+        # Check if deviatoric part is zero (pure ISO)
+        if np.max(np.abs(np.linalg.eigvalsh(mt3))) < 1e-10 * max_orig:
+            print(f"[!] WARNING: MT {eve_name} is purely isotropic ({iso})!")
+            continue
+
+        # Eigenvalues and eigenvectors (sorted ascending)
+        lvect, V = np.linalg.eigh(mt3)
+
+        # Sort eigenvalues and eigenvectors by absolute value (descending)
+        li = np.argsort(np.abs(lvect))[::-1]
+        la1, la2, la3 = lvect[li]
+        v1 = V[:, li[0]]
+        v2 = V[:, li[1]]
+        v3 = V[:, li[2]]
+
+        # Major and Minor DC MTs
+        mt_major = la2 * (-np.outer(v1, v1) + np.outer(v2, v2))
+        mt_minor = la3 * (-np.outer(v1, v1) + np.outer(v3, v3))
+
+        # Convert 3x3 Aki & Richards matrices to 1x6 Harvard vectors
+        mt_dev_hrv = ar2hrv(mat2vec(mt3))
+        mt_maj_hrv = ar2hrv(mat2vec(mt_major))
+        mt_min_hrv = ar2hrv(mat2vec(mt_minor))
+
+        # Decompose deviatoric, Major, and Minor MTs
+        strikes0, dips0, rakes0, iso0, clvd0, dc0 = decomposition(mt3)
+        strikes1, dips1, rakes1, iso1, clvd1, dc1 = decomposition(mt_major)
+        strikes2, dips2, rakes2, iso2, clvd2, dc2 = decomposition(mt_minor)
+
+        iso0_pct = iso0 * 100.0
+        clvd0_pct = clvd0 * 100.0
+        dc0_pct = dc0 * 100.0
+
+        # Ratio of scalar moments of Major and Minor DC MTs
+        cdc1 = float(np.max(np.abs(np.linalg.eigvalsh(mt_major))))
+        cdc2 = float(np.max(np.abs(np.linalg.eigvalsh(mt_minor))))
+        norm_factor = cdc1 + cdc2
+        cdc1 = cdc1 / norm_factor
+        cdc2 = cdc2 / norm_factor
+
+        # Open text file for results
+        res_file = res_dir / f"{timestamp}_{eve_name}_results.txt"
+
+        with res_file.open("w", encoding="utf-8") as f:
+            # --- Harvard Moment Tensors ---
+            f.write("# Input full MT (Harvard):\n")
+            f.write("  ".join(f"{val:9.6f}" for val in mt_full_hrv) + "\n")
+
+            f.write("# Input deviatoric MT (Harvard):\n")
+            f.write("  ".join(f"{val:9.6f}" for val in mt_dev_hrv) + "\n")
+
+            f.write("# Major DC MT (Harvard):\n")
+            f.write("  ".join(f"{val:9.6f}" for val in mt_maj_hrv) + "\n")
+
+            f.write("# Minor DC MT (Harvard):\n")
+            f.write("  ".join(f"{val:9.6f}" for val in mt_min_hrv) + "\n")
+
+            # --- Strike / Dip / Rake ---
+            f.write("# Input deviatoric MT (Strike/Dip/Rake [deg]):\n")
+            f.write(f"{strikes0[0]:6.2f}  {dips0[0]:6.2f}  {rakes0[0]:6.2f}\n")
+            f.write(f"{strikes0[1]:6.2f}  {dips0[1]:6.2f}  {rakes0[1]:6.2f}\n")
+
+            f.write("# Major DC (Strike/Dip/Rake [deg]):\n")
+            f.write(f"{strikes1[0]:6.2f}  {dips1[0]:6.2f}  {rakes1[0]:6.2f}\n")
+            f.write(f"{strikes1[1]:6.2f}  {dips1[1]:6.2f}  {rakes1[1]:6.2f}\n")
+
+            f.write("# Minor DC (Strike/Dip/Rake [deg]):\n")
+            f.write(f"{strikes2[0]:6.2f}  {dips2[0]:6.2f}  {rakes2[0]:6.2f}\n")
+            f.write(f"{strikes2[1]:6.2f}  {dips2[1]:6.2f}  {rakes2[1]:6.2f}\n")
+
+            # --- ISO / CLVD / DC decomposition ---
+            f.write("# Input full MT (ISO/CLVD/DC [%]):\n")
+            f.write(f"{iso_pct:7.2f}  {clvd_pct:7.2f}  {dc_pct:7.2f}\n")
+
+            f.write("# Input deviatoric MT (ISO/CLVD/DC [%]):\n")
+            f.write(f"{iso0_pct:7.2f}  {clvd0_pct:7.2f}  {dc0_pct:7.2f}\n")
+
+            # --- Scalar seismic moment ratio ---
+            f.write("# Scalar seismic moment ratio of Major and Minor MTs:\n")
+            f.write(f"{cdc1:6.5f}  {cdc2:6.5f}\n")
+
+        print(f"[+] SUCCESS: Results saved to '{res_file}'")
+
+        # Prepare data for plotting
+        trinity_data = TrinityClass(
+            sdr=np.array([strikes0[0], dips0[0], rakes0[0]]),
+            mt_deviatoric=mt_dev_hrv,
+            mt_major=mt_maj_hrv,
+            mt_minor=mt_min_hrv,
+            ratio_major=cdc1,
+            ratio_minor=cdc2,
+            facecolor='crimson',
+        )
+
+        # Build base path without trailing underscore
+        base_out_path = res_dir / f"{timestamp}_{eve_name}"
+
+        # Plot trinity of beach-balls
+        plot_bb_trinity(trinity_data, base_out_path, 600, True)
+
+    print("[*] SUCCESS: All done.")
+
+
+# -----------------------------------------------------------------------------
+# Entry point
+if __name__ == "__main__":
+    main()
