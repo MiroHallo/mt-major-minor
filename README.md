@@ -67,7 +67,7 @@ Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://do
 
 Python or MATLAB, Matrix Methods, Cross-Platform (Windows, Linux, macOS)
 
-*  Dual-language implementation using identical mathematical logic (users can use either Python or MATLAB interchangeably).
+*  Dual-language implementation: users can use either Python or MATLAB interchangeably.
 *  Robust ASCII input parser
 *  High-quality figures and standard ASCII text files
 
@@ -142,22 +142,28 @@ Results are automatically plotted and saved.
 </picture>
 
 ```text
+# Input full MT (Harvard):
+ 1.100000   1.530000  -2.650000   0.260000   0.080000  -0.720000
 # Input deviatoric MT (Harvard):
  1.106667   1.536667  -2.643333   0.260000   0.080000  -0.720000
 # Major DC MT (Harvard):
  0.219212   1.443353  -1.662566   0.583364  -0.035697  -0.521606
 # Minor DC MT (Harvard):
  0.887454   0.093313  -0.980768  -0.323364   0.115697  -0.198394
-# Input deviatoric MT (Strike/Dip/Rake):
+# Input deviatoric MT (Strike/Dip/Rake [deg]):
 146.20   74.12   13.77
  52.36   76.76  163.68
-# Major DC (Strike/Dip/Rake):
- 52.36   76.76  163.68
+# Major DC (Strike/Dip/Rake [deg]):
 146.20   74.12   13.77
-# Minor DC (Strike/Dip/Rake):
+ 52.36   76.76  163.68
+# Minor DC (Strike/Dip/Rake [deg]):
 209.73   46.93  119.11
 350.54   50.34   62.51
-# Scalar seismic moment ratio of Major and Minor DC MTs:
+# Input full MT (ISO/CLVD/DC [%]):
+  -0.24   -73.39    26.37
+# Input deviatoric MT (ISO/CLVD/DC [%]):
+  -0.00   -73.57    26.43
+# Scalar seismic moment ratio of Major and Minor MTs:
 0.63217  0.36783
 ```
 
