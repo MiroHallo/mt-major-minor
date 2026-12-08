@@ -148,7 +148,6 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
     fig = plt.figure(figsize=(6 * cm_to_inch, 6 * cm_to_inch))
     ax = plt.axes()
     plt.axis('off')
-    plt.axis('equal')
     ax.axes.get_xaxis().set_visible(False)
     ax.axes.get_yaxis().set_visible(False)
 
@@ -168,10 +167,20 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
         ax.text(0, 100 + 20, "Input deviatoric MT",
                 ha='center', va='top', fontsize=9)
 
+    # Equal axis
+    ax.relim()
+    ax.autoscale_view()
+    ax.set_aspect("equal", adjustable="box")
+
+    if plabels:
+        fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.01)
+    else:
+        fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+
     # Save file
     full_mt_path = Path(full_mt_path)
     full_mt_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(full_mt_path, dpi=dpi, bbox_inches="tight")
+    fig.savefig(full_mt_path, dpi=dpi)
     plt.close(fig)
     print(f"[+] SUCCESS: Saved to '{full_mt_path}'")
 
@@ -180,7 +189,6 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
     fig = plt.figure(figsize=(18 * cm_to_inch, 6 * cm_to_inch))
     ax = plt.axes()
     plt.axis('off')
-    plt.axis('equal')
     ax.axes.get_xaxis().set_visible(False)
     ax.axes.get_yaxis().set_visible(False)
 
@@ -222,10 +230,20 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
         ax.text(400, 100 + 20, "Total (100 %)",
                 ha='center', va='top', fontsize=9)
 
+    # Equal axis
+    ax.relim()
+    ax.autoscale_view()
+    ax.set_aspect("equal", adjustable="box")
+
+    if plabels:
+        fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.01)
+    else:
+        fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+
     # Save file
     trinity_path = Path(trinity_path)
     trinity_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(trinity_path, dpi=dpi, bbox_inches="tight")
+    fig.savefig(trinity_path, dpi=dpi)
     plt.close(fig)
     print(f"[+] SUCCESS: Saved to '{trinity_path}'")
 

@@ -308,7 +308,7 @@ def main():
 
         mt_array = np.array(mt_rows, dtype=float)
         total = len(mt_array)
-        num_digits = len(str(total))
+        num_digits = max(len(str(total)), 2)
         if total == 0:
             print("[!] ERROR: No moment tensors in the input file")
             return
@@ -318,6 +318,10 @@ def main():
 
     # -------------------------------------------
     print("[*] Process all moment tensors")
+    major_sdr1_all = []
+    major_sdr2_all = []
+    minor_sdr1_all = []
+    minor_sdr2_all = []
     for eve in range(total):
         # Prepare moment tensor
         mt_full_hrv = mt_array[eve]
@@ -387,6 +391,12 @@ def main():
         strikes0, dips0, rakes0, iso0, clvd0, dc0 = decomposition(mt3)
         strikes1, dips1, rakes1, iso1, clvd1, dc1 = decomposition(mt_major)
         strikes2, dips2, rakes2, iso2, clvd2, dc2 = decomposition(mt_minor)
+
+        # Save Strike, Dip, Rake for joint output ASCII text files
+        major_sdr1_all.append((strikes1[0], dips1[0], rakes1[0]))
+        major_sdr2_all.append((strikes1[1], dips1[1], rakes1[1]))
+        minor_sdr1_all.append((strikes2[0], dips2[0], rakes2[0]))
+        minor_sdr2_all.append((strikes2[1], dips2[1], rakes2[1]))
 
         iso0_pct = iso0 * 100.0
         clvd0_pct = clvd0 * 100.0
@@ -458,6 +468,42 @@ def main():
 
         # Plot trinity of beach-balls
         plot_bb_trinity(trinity_data, base_out_path, 600, True)
+
+    # -------------------------------------------
+    # Save combined Major and Minor DC focal mechanisms
+    print("[*] Save combined Major and Minor DCs")
+    major_all1_file = res_dir / f"{timestamp}_major_DC_sdr1.txt"
+    major_all2_file = res_dir / f"{timestamp}_major_DC_sdr2.txt"
+    minor_all1_file = res_dir / f"{timestamp}_minor_DC_sdr1.txt"
+    minor_all2_file = res_dir / f"{timestamp}_minor_DC_sdr2.txt"
+
+    with major_all1_file.open("w", encoding="utf-8") as f:
+        f.write("# Major double-couple focal mechanisms (1st nodal plane)\n")
+        f.write("# Strike, Dip, Rake (in degrees)\n")
+        for s, d, r in major_sdr1_all:
+            f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
+    print(f"[+] SUCCESS: Combined Major DC saved to '{major_all1_file}'")
+
+    with major_all2_file.open("w", encoding="utf-8") as f:
+        f.write("# Major double-couple focal mechanisms (2nd nodal plane)\n")
+        f.write("# Strike, Dip, Rake (in degrees)\n")
+        for s, d, r in major_sdr2_all:
+            f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
+    print(f"[+] SUCCESS: Combined Major DC saved to '{major_all2_file}'")
+
+    with minor_all1_file.open("w", encoding="utf-8") as f:
+        f.write("# Minor double-couple focal mechanisms (1st nodal plane)\n")
+        f.write("# Strike, Dip, Rake (in degrees)\n")
+        for s, d, r in minor_sdr1_all:
+            f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
+    print(f"[+] SUCCESS: Combined Minor DC saved to '{minor_all1_file}'")
+
+    with minor_all2_file.open("w", encoding="utf-8") as f:
+        f.write("# Minor double-couple focal mechanisms (2nd nodal plane)\n")
+        f.write("# Strike, Dip, Rake (in degrees)\n")
+        for s, d, r in minor_sdr2_all:
+            f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
+    print(f"[+] SUCCESS: Combined Minor DC saved to '{minor_all2_file}'")
 
     print("[*] SUCCESS: All done.")
 
