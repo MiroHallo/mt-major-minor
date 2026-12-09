@@ -24,7 +24,7 @@ dual-language implementation (users can use either Python or MATLAB interchangea
 The suite uses the theory of tectonics-compatible decomposition of non-double-couple
 (non-DC) seismic moment tensors (MT) by Hallo et al. (2017, 2019). It decomposes a MT
 with **significant CLVD** component into **major DC** and **minor DC** sources
-preserving directions of the three principal stress axes (P-, T- and N-axis). Let us
+**preserving** directions of the three principal stress axes (P-, T- and N-axis). Let us
 assume eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
 V1, V2, and V3. Then, Hallo et al. (2017) defined the major and minor DC moment tensors as
 MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
@@ -34,8 +34,12 @@ assumption of preserved main principal stress axis (axis with L1) of the major a
 The full potential of this method has been demonstrated by Hallo et al. (2019) on the 2018
 northern Osaka M6.1 earthquake.
 
-Note that this novel definition, originally formulated by Hallo et al. (2017), differs from
-previous decomposition schemes (such as ISO/CLVD/DC or classical major/minor DC decompositions).
+This novel decomposition scheme, originally formulated by Hallo et al. (2017),
+fundamentally differs from conventional approaches such as standard ISO/CLVD/DC or classical
+major/minor double-couple (DC) decompositions. Unlike the classical major/minor DC
+approach (which merely maximizes the scalar seismic moment of the major DC
+without preserving the principal eigenvectors), this method preserves the dominant
+eigenvector and produces two DC mechanisms consistent with the tectonic stress field.
 
 Next, there are two main tectonic regimes allowing complex faulting, both of which
 are encompassed by the decomposition definition above (based on the sign of L1):
@@ -93,7 +97,7 @@ Python or MATLAB, Matrix Methods, Cross-Platform (Windows, Linux, macOS)
 
 ## 5 REQUIREMENTS
 
-Python: Version 3.9 or higher (tested on 3.14.4)
+Python: Version 3.9 or higher (tested on 3.9.23 - 3.14.4)
 
 Python Libraries: matplotlib, numpy, obspy
 
@@ -150,18 +154,18 @@ Results are automatically plotted and saved.
  0.219212   1.443353  -1.662566   0.583364  -0.035697  -0.521606
 # Minor DC MT (Harvard):
  0.887454   0.093313  -0.980768  -0.323364   0.115697  -0.198394
-# Input deviatoric MT (Strike/Dip/Rake [deg]):
-146.20   74.12   13.77
- 52.36   76.76  163.68
-# Major DC (Strike/Dip/Rake [deg]):
-146.20   74.12   13.77
- 52.36   76.76  163.68
-# Minor DC (Strike/Dip/Rake [deg]):
-209.73   46.93  119.11
-350.54   50.34   62.51
-# Input full MT (ISO/CLVD/DC [%]):
+# Input deviatoric MT - Strike/Dip/Rake [deg]:
+ 146.20    74.12    13.77
+  52.36    76.76   163.68
+# Major DC - Strike/Dip/Rake [deg]:
+ 146.20    74.12    13.77
+  52.36    76.76   163.68
+# Minor DC - Strike/Dip/Rake [deg]:
+ 350.54    50.34    62.51
+ 209.73    46.93   119.11
+# Input full MT - ISO/CLVD/DC [%]:
   -0.24   -73.39    26.37
-# Input deviatoric MT (ISO/CLVD/DC [%]):
+# Input deviatoric MT - ISO/CLVD/DC [%]:
   -0.00   -73.57    26.43
 # Scalar seismic moment ratio of Major and Minor MTs:
 0.63217  0.36783
@@ -196,4 +200,4 @@ If you use this tools suite, please cite both the original methodology papers (p
 > Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019). Seismotectonics of the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint movements on strike-slip and reverse faults in inland Japan. Earth, Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://doi.org/10.1186/s40623-019-1016-8)
 
 ### For the specific software version:
-> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.0) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
+> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.1) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
