@@ -36,6 +36,7 @@
 #
 # =============================================================================
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Union
@@ -43,6 +44,38 @@ from typing import Union
 import matplotlib.pyplot as plt
 import numpy as np
 from obspy.imaging.beachball import beach as bb, mt2plane, MomentTensor
+
+
+# =============================================================================
+# INPUT PARAMETERS (STANDALONE MODE)
+# =============================================================================
+
+# Strike, Dip, Rake of the deviatoric (non-DC) moment tensor
+# Deviatoric non-DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Major DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Minor DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
+# Scalar seismic moment ratio of the Major DC moment tensor
+# Scalar seismic moment ratio of the Minor DC moment tensor
+# Color of beach-balls
+
+INPUT_DATA = {
+    "sdr": [52.4, 76.8, 163.7],
+    "mt_deviatoric": [1.1067, 1.5367, -2.6433, 0.26, 0.08, -0.720],
+    "mt_major": [0.2192, 1.4434, -1.6626, 0.58336, -0.035697, -0.5216],
+    "mt_minor": [0.8875, 0.09331, -0.98077, -0.32336, 0.1157, -0.1984],
+    "ratio_major": 0.632,
+    "ratio_minor": 0.368,
+    "facecolor": "crimson",
+}
+
+# Output path
+OUTPUT_PATH = 'out'
+
+# Dots per inch for output figures
+DPI = 600
+
+# Display ratio values above MTs (True / False)?
+PLABELS = True
 
 
 # =============================================================================
@@ -59,34 +92,46 @@ class TrinityClass:
     ratio_minor: float
     facecolor: str = 'crimson'
 
+    def __post_init__(self) -> None:
+        """Validates input arrays and parameters."""
+        # Check 1D arrays
+        def _check_1d(name: str, value: object, exp_size: int) -> np.ndarray:
+            if isinstance(value, (bool, int, float, str, bytes, dict)):
+                raise ValueError(f"{name} must be a 1D array.")
+            try:
+                arr = np.asarray(value, dtype=np.float64)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{name} is not an array.") from exc
+            if arr.dtype == np.object_:
+                raise ValueError(f"{name} must not have object dtype.")
+            if arr.ndim != 1:
+                raise ValueError(f"{name} must be a 1D array.")
+            if arr.size != exp_size:
+                raise ValueError(f"{name} must have {exp_size} elements.")
+            return arr
 
-# =============================================================================
-# INPUT PARAMETERS
-# =============================================================================
+        # Check Strike, Dip, Rake array
+        self.sdr = _check_1d("sdr", self.sdr, 3)
 
-# Strike, Dip, Rake of the Full non-DC moment tensor
-# Deviatoric non-DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
-# Major DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
-# Minor DC moment tensor (Harvard, [M11, M22, M33, M12, M13, M23])
-# Scalar seismic moment ratio of the Major DC moment tensor
-# Scalar seismic moment ratio of the Minor DC moment tensor
-# Color of beach-balls
+        # Check MT arrays
+        self.mt_deviatoric = _check_1d("mt_deviatoric", self.mt_deviatoric, 6)
+        self.mt_major = _check_1d("mt_major", self.mt_major, 6)
+        self.mt_minor = _check_1d("mt_minor", self.mt_minor, 6)
 
-CURRENT_EVENT = TrinityClass(
-    sdr=np.array([52.4, 76.8, 163.7]),
-    mt_deviatoric=np.array([1.1067, 1.5367, -2.6433, 0.26, 0.08, -0.720]),
-    mt_major=np.array([0.2192, 1.4434, -1.6626, 0.58336, -0.035697, -0.5216]),
-    mt_minor=np.array([0.8875, 0.09331, -0.98077, -0.32336, 0.1157, -0.1984]),
-    ratio_major=0.632,
-    ratio_minor=0.368,
-    facecolor='crimson',
-)
+        # Check float constants
+        fields = ['ratio_major', 'ratio_minor']
+        for fi in fields:
+            value = getattr(self, fi)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{fi} must be a number.")
+            setattr(self, fi, float(value))
 
-# Output path
-OUTPUT_PATH = 'out'
-
-# Dots per inch for output figures
-DPI = 600
+        # Check str constants
+        fields = ['facecolor']
+        for fi in fields:
+            value = getattr(self, fi)
+            if not isinstance(value, str):
+                raise ValueError(f"{fi} must be a text string.")
 
 
 # =============================================================================
@@ -103,7 +148,7 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
         inp (TrinityClass): Contains input parameters for trinity of MTs.
         base_path (Union[Path, str]): Full path for output files.
         dpi (int): Dots per inch for output figures.
-        plabels (bool): Display ratio values above DC MTs?
+        plabels (bool): Display ratio values above MTs?
     Returns:
         None
     """
@@ -250,7 +295,7 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
 
 # -----------------------------------------------------------------------------
 # Main function (plot trinity of beach-balls from CURRENT_EVENT)
-def main():
+def main() -> None:
     """
     Main function for standalone execution (plot trinity of beach-balls).
 
@@ -260,11 +305,18 @@ def main():
     """
     print("-" * 50)
 
+    # Initialization
+    CURRENT_EVENT = TrinityClass(**INPUT_DATA)
+
     print("[*] Plot trinity of beach-balls")
-    plot_bb_trinity(CURRENT_EVENT, OUTPUT_PATH, DPI, True)
+    plot_bb_trinity(CURRENT_EVENT, OUTPUT_PATH, DPI, PLABELS)
 
 
 # -----------------------------------------------------------------------------
 # Entry point
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, TypeError) as e:
+        print(f"[!] ERROR: {e}")
+        sys.exit(1)

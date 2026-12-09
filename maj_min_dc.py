@@ -53,9 +53,9 @@ from maj_min_dc_plot import TrinityClass, plot_bb_trinity
 # =============================================================================
 
 # ASCII text file with Moment Tensors in Harvard notation (GCMT format).
-#    [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp, Text]
-#    Note: Input components can be in normalized units (arbitrary scale).
-#    The decomposition preserves relative ratios, not absolute seismic moments.
+#   [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp, Text]
+#   Note: Input components can be in normalized units (arbitrary scale).
+#   The decomposition preserves relative ratios, not absolute seismic moments.
 INPUT_FILE = 'example_mt.txt'
 
 
@@ -63,11 +63,11 @@ INPUT_FILE = 'example_mt.txt'
 # FUNCTIONS
 # =============================================================================
 
-# Convert moment tensor: from 1x6 vector to 3x3 symmetric matrix
-def vec2mat(mt_vec: np.ndarray) -> np.ndarray:
+# Convert moment tensor: from 1x6 vector to 3x3 symmetric tensor
+def vec2ten(mt_vec: np.ndarray) -> np.ndarray:
     """
-    Converts a 6-component symmetric tensor [M11, M22, M33, M12, M13, M23]
-    into a 3x3 symmetric matrix. Works for both Harvard and Aki & Richards.
+    Converts a 6-component vector [M11, M22, M33, M12, M13, M23]
+    into a 3x3 symmetric tensor. Works for both Harvard and Aki & Richards.
     """
     mt_vec = np.asarray(mt_vec, dtype=float)
     if mt_vec.shape != (6,):
@@ -81,15 +81,15 @@ def vec2mat(mt_vec: np.ndarray) -> np.ndarray:
 
 
 # -----------------------------------------------------------------------------
-# Convert moment tensor: from 3x3 symmetric matrix to 1x6 vector
-def mat2vec(mt_mat: np.ndarray) -> np.ndarray:
+# Convert moment tensor: from 3x3 symmetric tensor to 1x6 vector
+def ten2vec(mt_mat: np.ndarray) -> np.ndarray:
     """
-    Converts a 3x3 symmetric matrix into a 6-component vector
+    Converts a 3x3 symmetric tensor into a 6-component vector
     [M11, M22, M33, M12, M13, M23]. Works for both Harvard and Aki & Richards.
     """
     mt_mat = np.asarray(mt_mat, dtype=float)
     if mt_mat.shape != (3, 3):
-        raise ValueError(f"Expected 3x3 matrix, got shape {mt_mat.shape}")
+        raise ValueError(f"Expected 3x3 tensor, got shape {mt_mat.shape}")
 
     return np.array([
         mt_mat[0, 0], mt_mat[1, 1], mt_mat[2, 2],
@@ -162,12 +162,12 @@ def decomposition(m: np.ndarray) -> tuple:
         m (np.ndarray): 3x3 symmetric moment tensor matrix (Aki and Richards).
     Returns:
         tuple:
-            - strikes (np.ndarray): Strike angles [deg] for both nodal planes
-            - dips (np.ndarray): Dip angles [deg] for both nodal planes
-            - rakes (np.ndarray): Rake angles [deg] for both nodal planes
-            - iso (float): Isotropic (volumetric) fraction [-1 to 1]
+            - strikes (np.ndarray): Strike angles [deg] for both nodal planes.
+            - dips (np.ndarray): Dip angles [deg] for both nodal planes.
+            - rakes (np.ndarray): Rake angles [deg] for both nodal planes.
+            - iso (float): Isotropic (volumetric) fraction [-1 to 1].
             - clvd (float): Compensated Linear Vector Dipole fraction [-1 to 1]
-            - dc (float): Double-Couple fraction [0 to 1]
+            - dc (float): Double-Couple fraction [0 to 1].
     """
     m = np.asarray(m, dtype=float)
     if m.shape != (3, 3):
@@ -175,7 +175,7 @@ def decomposition(m: np.ndarray) -> tuple:
 
     # Check for zero matrix
     max_eig_m = float(np.max(np.abs(np.linalg.eigvalsh(m))))
-    if max_eig_m < 1e-12:
+    if max_eig_m <= np.finfo(float).tiny:
         zeros = np.zeros(2, dtype=float)
         return zeros, zeros.copy(), zeros.copy(), 0.0, 0.0, 0.0
 
@@ -186,7 +186,7 @@ def decomposition(m: np.ndarray) -> tuple:
 
     # Check if deviatoric part is zero (pure isotropic source)
     max_eig_dev = float(np.max(np.abs(np.linalg.eigvalsh(m_dev))))
-    if max_eig_dev < 1e-12:
+    if max_eig_dev <= 100.0 * np.spacing(max_eig_m):
         zeros = np.zeros(2, dtype=float)
         return zeros, zeros.copy(), zeros.copy(), iso, 0.0, 0.0
 
@@ -254,7 +254,8 @@ def decomposition(m: np.ndarray) -> tuple:
 # Main function
 def main():
     """
-    Decomposes a non-DC seismic moment tensor into two DC moment tensors
+    Decomposes a non-DC seismic moment tensor into two DC moment tensors while
+    preserving the dominant eigenvector (def. by Hallo et al., 2017, 2019).
 
     - Read non-DC moment tensors from the INPUT_FILE.
     - Decomposes a non-DC seismic moment tensor.
@@ -322,6 +323,7 @@ def main():
     major_sdr2_all = []
     minor_sdr1_all = []
     minor_sdr2_all = []
+
     for eve in range(total):
         # Prepare moment tensor
         mt_full_hrv = mt_array[eve]
@@ -342,12 +344,12 @@ def main():
         mt = hrv2ar(mt_full_hrv)
 
         # 3x3 matrix (Aki & Richards notation)
-        mt3 = vec2mat(mt)
+        mt3 = vec2ten(mt)
 
         # Check zero MT
         eigvals_orig = np.linalg.eigvalsh(mt3)
         max_orig = float(np.max(np.abs(eigvals_orig)))
-        if max_orig < 1e-12:
+        if max_orig <= np.finfo(float).tiny:
             print(f"[!] WARNING: MT {eve_name} has zero moment tensor!")
             continue
 
@@ -364,7 +366,8 @@ def main():
         mt3 = mt3 - np.diag([trace_val, trace_val, trace_val])
 
         # Check if deviatoric part is zero (pure ISO)
-        if np.max(np.abs(np.linalg.eigvalsh(mt3))) < 1e-10 * max_orig:
+        if (np.max(np.abs(np.linalg.eigvalsh(mt3)))
+                <= 100.0 * np.spacing(max_orig)):
             print(f"[!] WARNING: MT {eve_name} is purely isotropic ({iso})!")
             continue
 
@@ -383,9 +386,9 @@ def main():
         mt_minor = la3 * (-np.outer(v1, v1) + np.outer(v3, v3))
 
         # Convert 3x3 Aki & Richards matrices to 1x6 Harvard vectors
-        mt_dev_hrv = ar2hrv(mat2vec(mt3))
-        mt_maj_hrv = ar2hrv(mat2vec(mt_major))
-        mt_min_hrv = ar2hrv(mat2vec(mt_minor))
+        mt_dev_hrv = ar2hrv(ten2vec(mt3))
+        mt_maj_hrv = ar2hrv(ten2vec(mt_major))
+        mt_min_hrv = ar2hrv(ten2vec(mt_minor))
 
         # Decompose deviatoric, Major, and Minor MTs
         strikes0, dips0, rakes0, iso0, clvd0, dc0 = decomposition(mt3)
@@ -427,28 +430,28 @@ def main():
             f.write("  ".join(f"{val:9.6f}" for val in mt_min_hrv) + "\n")
 
             # --- Strike / Dip / Rake ---
-            f.write("# Input deviatoric MT (Strike/Dip/Rake [deg]):\n")
-            f.write(f"{strikes0[0]:6.2f}  {dips0[0]:6.2f}  {rakes0[0]:6.2f}\n")
-            f.write(f"{strikes0[1]:6.2f}  {dips0[1]:6.2f}  {rakes0[1]:6.2f}\n")
+            f.write("# Input deviatoric MT - Strike/Dip/Rake [deg]:\n")
+            f.write(f"{strikes0[0]:7.2f}  {dips0[0]:7.2f}  {rakes0[0]:7.2f}\n")
+            f.write(f"{strikes0[1]:7.2f}  {dips0[1]:7.2f}  {rakes0[1]:7.2f}\n")
 
-            f.write("# Major DC (Strike/Dip/Rake [deg]):\n")
-            f.write(f"{strikes1[0]:6.2f}  {dips1[0]:6.2f}  {rakes1[0]:6.2f}\n")
-            f.write(f"{strikes1[1]:6.2f}  {dips1[1]:6.2f}  {rakes1[1]:6.2f}\n")
+            f.write("# Major DC - Strike/Dip/Rake [deg]:\n")
+            f.write(f"{strikes1[0]:7.2f}  {dips1[0]:7.2f}  {rakes1[0]:7.2f}\n")
+            f.write(f"{strikes1[1]:7.2f}  {dips1[1]:7.2f}  {rakes1[1]:7.2f}\n")
 
-            f.write("# Minor DC (Strike/Dip/Rake [deg]):\n")
-            f.write(f"{strikes2[0]:6.2f}  {dips2[0]:6.2f}  {rakes2[0]:6.2f}\n")
-            f.write(f"{strikes2[1]:6.2f}  {dips2[1]:6.2f}  {rakes2[1]:6.2f}\n")
+            f.write("# Minor DC - Strike/Dip/Rake [deg]:\n")
+            f.write(f"{strikes2[0]:7.2f}  {dips2[0]:7.2f}  {rakes2[0]:7.2f}\n")
+            f.write(f"{strikes2[1]:7.2f}  {dips2[1]:7.2f}  {rakes2[1]:7.2f}\n")
 
             # --- ISO / CLVD / DC decomposition ---
-            f.write("# Input full MT (ISO/CLVD/DC [%]):\n")
+            f.write("# Input full MT - ISO/CLVD/DC [%]:\n")
             f.write(f"{iso_pct:7.2f}  {clvd_pct:7.2f}  {dc_pct:7.2f}\n")
 
-            f.write("# Input deviatoric MT (ISO/CLVD/DC [%]):\n")
+            f.write("# Input deviatoric MT - ISO/CLVD/DC [%]:\n")
             f.write(f"{iso0_pct:7.2f}  {clvd0_pct:7.2f}  {dc0_pct:7.2f}\n")
 
             # --- Scalar seismic moment ratio ---
             f.write("# Scalar seismic moment ratio of Major and Minor MTs:\n")
-            f.write(f"{cdc1:6.5f}  {cdc2:6.5f}\n")
+            f.write(f"{cdc1:7.5f}  {cdc2:7.5f}\n")
 
         print(f"[+] SUCCESS: Results saved to '{res_file}'")
 
@@ -478,29 +481,29 @@ def main():
     minor_all2_file = res_dir / f"{timestamp}_minor_DC_sdr2.txt"
 
     with major_all1_file.open("w", encoding="utf-8") as f:
-        f.write("# Major double-couple focal mechanisms (1st nodal plane)\n")
-        f.write("# Strike, Dip, Rake (in degrees)\n")
+        f.write("# MAJOR double-couple focal mechanisms (1st nodal plane)\n")
+        f.write("# Strike, Dip, Rake [deg]\n")
         for s, d, r in major_sdr1_all:
             f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
     print(f"[+] SUCCESS: Combined Major DC saved to '{major_all1_file}'")
 
     with major_all2_file.open("w", encoding="utf-8") as f:
-        f.write("# Major double-couple focal mechanisms (2nd nodal plane)\n")
-        f.write("# Strike, Dip, Rake (in degrees)\n")
+        f.write("# MAJOR double-couple focal mechanisms (2nd nodal plane)\n")
+        f.write("# Strike, Dip, Rake [deg]\n")
         for s, d, r in major_sdr2_all:
             f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
     print(f"[+] SUCCESS: Combined Major DC saved to '{major_all2_file}'")
 
     with minor_all1_file.open("w", encoding="utf-8") as f:
-        f.write("# Minor double-couple focal mechanisms (1st nodal plane)\n")
-        f.write("# Strike, Dip, Rake (in degrees)\n")
+        f.write("# MINOR double-couple focal mechanisms (1st nodal plane)\n")
+        f.write("# Strike, Dip, Rake [deg]\n")
         for s, d, r in minor_sdr1_all:
             f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
     print(f"[+] SUCCESS: Combined Minor DC saved to '{minor_all1_file}'")
 
     with minor_all2_file.open("w", encoding="utf-8") as f:
-        f.write("# Minor double-couple focal mechanisms (2nd nodal plane)\n")
-        f.write("# Strike, Dip, Rake (in degrees)\n")
+        f.write("# MINOR double-couple focal mechanisms (2nd nodal plane)\n")
+        f.write("# Strike, Dip, Rake [deg]\n")
         for s, d, r in minor_sdr2_all:
             f.write(f"{s:7.2f}  {d:7.2f}  {r:7.2f}\n")
     print(f"[+] SUCCESS: Combined Minor DC saved to '{minor_all2_file}'")
