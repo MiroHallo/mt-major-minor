@@ -209,7 +209,7 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
 
     # Text labels
     if plabels:
-        ax.text(0, 100 + 20, "Input deviatoric MT",
+        ax.text(0, 100 + 20, "Deviatoric MT",
                 ha='center', va='top', fontsize=9)
 
     # Equal axis
