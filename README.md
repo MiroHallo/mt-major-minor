@@ -18,6 +18,8 @@ stress field (by preserving the dominant eigenvector, i.e., P or T axis).  The t
 is particularly useful for complex tectonic earthquakes characterized by significant
 CLVD and DC components, where the isotropic (ISO) is negligible. This package features a
 dual-language implementation (users can use either Python or MATLAB interchangeably).
+Input files accept moment tensors in either normalized/relative values or real physical
+units (e.g., N·m or dyn·cm). The software also plots trinity of beach-balls (DC + DC = non-DC).
 
 ## 1 METHODOLOGY
 
@@ -71,9 +73,10 @@ Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://do
 
 Python or MATLAB, Matrix Methods, Cross-Platform (Windows, Linux, macOS)
 
-*  Dual-language implementation: users can use either Python or MATLAB interchangeably.
+*  Dual-language implementation: users can use either Python or MATLAB interchangeably
 *  Robust ASCII input parser
-*  High-quality figures and standard ASCII text files
+*  Support for both relative and physical units (normalized, N·m, or dyn·cm)
+*  High-quality figures and standard output ASCII text files
 
 ## 3 PACKAGE CONTENT
 
@@ -107,7 +110,7 @@ Install Python dependencies via pip:
 pip install -r requirements.txt
 ```
 
-MATLAB: Tested on version R2018b, R2025b
+MATLAB: Tested on version R2025b
 
 MATLAB Toolboxes: Codes do not require any additional Matlab Toolboxes.
 
@@ -126,12 +129,12 @@ MATLAB Toolboxes: Codes do not require any additional Matlab Toolboxes.
 1. Prepare your `example_mt.txt` input ASCII file
 1. Open MATLAB
 3. Run the main script: `maj_min_dc.m`
-4. Check the `results` directory for output figures and the ASCII text files
+4. Check the `results_matlab` directory for output figures and the ASCII text files
 
 ### 6.3. Server Execution
 If you run scripts on a server without a graphical user interface (e.g., Linux cluster, Docker container, or cloud instance):
 * **Python:** Set `export MPLBACKEND=Agg` (Linux)  or `$env:MPLBACKEND="Agg"` (Windows) before execution
-* **MATLAB:** Run with `matlab -nodisplay -nosplash -nodesktop -r "run('example.m'); exit;"`
+* **MATLAB:** Run with `matlab -nodisplay -nosplash -nodesktop -r "run('maj_min_dc.m'); exit;"`
 
 ## 7 EXAMPLE OUTPUT
 
@@ -146,15 +149,20 @@ Results are automatically plotted and saved.
 </picture>
 
 ```text
-# Input full MT (Harvard):
+# INPUT MT:
+# Full MT (Harvard, scaled by 1e+17):
  1.100000   1.530000  -2.650000   0.260000   0.080000  -0.720000
-# Input deviatoric MT (Harvard):
+# Full MT - ISO/CLVD/DC decomposition [%]:
+  -0.24   -73.39    26.37
+# ----------------------------------------------------
+# DECOMPOSITION:
+# Deviatoric MT (Harvard, scaled by 1e+17):
  1.106667   1.536667  -2.643333   0.260000   0.080000  -0.720000
-# Major DC MT (Harvard):
+# Major DC MT (Harvard, scaled by 1e+17):
  0.219212   1.443353  -1.662566   0.583364  -0.035697  -0.521606
-# Minor DC MT (Harvard):
+# Minor DC MT (Harvard, scaled by 1e+17):
  0.887454   0.093313  -0.980768  -0.323364   0.115697  -0.198394
-# Input deviatoric MT - Strike/Dip/Rake [deg]:
+# Deviatoric MT - Strike/Dip/Rake [deg]:
  146.20    74.12    13.77
   52.36    76.76   163.68
 # Major DC - Strike/Dip/Rake [deg]:
@@ -163,12 +171,14 @@ Results are automatically plotted and saved.
 # Minor DC - Strike/Dip/Rake [deg]:
  350.54    50.34    62.51
  209.73    46.93   119.11
-# Input full MT - ISO/CLVD/DC [%]:
-  -0.24   -73.39    26.37
-# Input deviatoric MT - ISO/CLVD/DC [%]:
-  -0.00   -73.57    26.43
-# Scalar seismic moment ratio of Major and Minor MTs:
+# Deviatoric MT - Scalar seismic moment ratio Major_DC/Minor_DC [-]:
 0.63217  0.36783
+# Full MT - Scalar seismic moment ratio ISO/Major_DC/Minor_DC [%]:
+  -0.24    63.07    36.69
+# ----------------------------------------------------
+# Scalar seismic moments M0 (in input units):
+# Full MT, Deviatoric MT, Major DC MT, Minor DC MT
+2.7744e+17  2.7677e+17  1.7497e+17  1.0180e+17
 ```
 
 ## 8 COPYRIGHT
@@ -200,4 +210,4 @@ If you use this tools suite, please cite both the original methodology papers (p
 > Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019). Seismotectonics of the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint movements on strike-slip and reverse faults in inland Japan. Earth, Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://doi.org/10.1186/s40623-019-1016-8)
 
 ### For the specific software version:
-> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.1) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
+> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.1.1) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)

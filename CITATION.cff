@@ -6,10 +6,10 @@ authors:
     given-names: "Miroslav"
     orcid: "https://orcid.org/0000-0001-5865-7767"
 title: "Major and Minor decomposition of non-DC earthquake source"
-abstract: "This software package decomposes a non-double-couple (non-DC) seismic moment tensor into two double-couple (DC) seismic moment tensors consistent with the tectonic stress field (by preserving the dominant eigenvector, i.e., P or T axis).  The tool is particularly useful for complex tectonic earthquakes characterized by significant CLVD and DC components, where the isotropic (ISO) is negligible. This package features a dual-language implementation (users can use either Python or MATLAB interchangeably)."
-version: "3.1"
+abstract: "This software package decomposes a non-double-couple (non-DC) seismic moment tensor into two double-couple (DC) seismic moment tensors consistent with the tectonic stress field (by preserving the dominant eigenvector, i.e., P or T axis).  The tool is particularly useful for complex tectonic earthquakes characterized by significant CLVD and DC components, where the isotropic (ISO) is negligible. This package features a dual-language implementation (users can use either Python or MATLAB interchangeably). Input files accept moment tensors in either normalized/relative values or real physical units (e.g., N·m or dyn·cm). The software also plots trinity of beach-balls (DC + DC = non-DC)."
+version: "3.1.1"
 doi: "10.5281/zenodo.19342063"
-date-released: "2026-12-09"
+date-released: "2026-12-10"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/MiroHallo/mt-major-minor"
 keywords:
