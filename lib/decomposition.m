@@ -1,6 +1,7 @@
 function [Strikes, Dips, Rakes, ISO, CLVD, DC] = decomposition(MT)
-% DECOMPOSITION Determines source components from a 3x3 seismic moment tensor
-% defined in Cartesian coordinates by Aki and Richards (North, East, Down).
+% DECOMPOSITION Determines ISO, CLVD, DC source components from
+% a 3x3 seismic moment tensor defined in Cartesian coordinates
+% by Aki and Richards (North, East, Down).
 % 
 % Author: Miroslav HALLO
 % 
@@ -13,6 +14,8 @@ if ~isequal(size(MT), [3, 3])
     error('decomposition:InvalidSize', ...
           'Expected 3x3 matrix, got size [%s].', num2str(size(MT)));
 end
+
+% Allocation
 Strikes = zeros(1,2);
 Dips = zeros(1,2);
 Rakes = zeros(1,2);
@@ -27,34 +30,33 @@ if max_eig_MT == 0
 end
 
 % Volumetric part and deviatoric moment tensor
-Trace = trace(MT) / 3;
-ISO = Trace / max_eig_MT;
-MTdev = MT - diag([Trace Trace Trace]);
+trace_val = trace(MT) / 3;
+ISO = trace_val / max_eig_MT;
+MT_dev = MT - diag([trace_val trace_val trace_val]);
 
 % Check if deviatoric part is zero (pure isotropic source)
-max_eig_dev = max(abs(eig(MTdev)));
+max_eig_dev = max(abs(eig(MT_dev)));
 if max_eig_dev <= 100 * eps(max_eig_MT)
     return
 end
 
 % Eigenvalues and eigenvectors of deviatoric tensor (sorted ascending)
-[V, D] = eig(MTdev);
-[eigv, eigi] = sort(diag(D));
+[V, D] = eig(MT_dev);
+Lvect = diag(D);
+[L, Li] = sort(Lvect, 'ascend');
 
 % For two nodal planes
 for nod = 1 : 2
     % Fault normal and displacement direction
     if nod == 1  % First Solution (n+, u-)
-        n1 = V(:, eigi(1)) + V(:, eigi(3));
-        n1 = n1 / norm(n1, 2);
-        u1 = V(:, eigi(1)) - V(:, eigi(3));
-        u1 = u1 / norm(u1, 2);
+        n1 = V(:, Li(1)) + V(:, Li(3));
+        u1 = V(:, Li(1)) - V(:, Li(3));
     else  % Second Solution (n-, u+)
-        n1 = V(:, eigi(1)) - V(:, eigi(3));
-        n1 = n1 / norm(n1, 2);
-        u1 = V(:, eigi(1)) + V(:, eigi(3));
-        u1 = u1 / norm(u1, 2);
+        n1 = V(:, Li(1)) - V(:, Li(3));
+        u1 = V(:, Li(1)) + V(:, Li(3));
     end
+	n1 = n1 / norm(n1, 2);
+	u1 = u1 / norm(u1, 2);
 
     % Fault normal (negative z-component)
     if n1(3) > 0
@@ -65,16 +67,16 @@ for nod = 1 : 2
         u1 = -u1;
     end
 
-    % Strike
+    % Strike [deg] in range [0, 360)
     Strikes(nod) = 180 * atan2(-n1(1), n1(2)) / pi;
     if Strikes(nod) < 0
         Strikes(nod) = 360 + Strikes(nod);
     end
 
-    % Dip
+    % Dip [deg]
     Dips(nod) = acosd(abs(n1(3)));
 
-    % Rake
+    % Rake [deg] in range [-180, 180]
     hStrike = [cosd(Strikes(nod)), sind(Strikes(nod)), 0];
     Rakes(nod) = acosd(dot(hStrike, u1));
     if u1(3) > 0
@@ -84,8 +86,8 @@ for nod = 1 : 2
 end
 
 % Relative fractions of CLVD and DC components
-[~, minI] = min(abs(eigv));
-epsilon = eigv(minI) / max(abs(eigv));
+[~, minI] = min(abs(L));
+epsilon = L(minI) / max(abs(L));
 CLVD = -2.0 * epsilon * (1.0 - abs(ISO));
 DC = 1.0 - abs(CLVD) - abs(ISO);
 
