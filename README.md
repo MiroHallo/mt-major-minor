@@ -27,7 +27,10 @@ The suite implements the novel theory of tectonics-compatible decomposition of n
 (non-DC) seismic moment tensors (MT) introduced by Hallo et al. (2017, 2019). This approach 
 decomposes an MT with a **significant CLVD** component into **major DC** and **minor DC** sub-sources 
 while **preserving** the orientation of the dominant principal stress axis (P or T axis, i.e., 
-a physically compatible decomposition).
+a physically compatible decomposition). Rather than representing tensile crack opening or closing 
+(which would require a significant ISO component), the non-DC part is interpreted here as complex 
+shear faulting across differently oriented fault segments.
+
 Assuming eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
 V1, V2, and V3, Hallo et al. (2017) define the major and minor DC moment tensors as
 MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
