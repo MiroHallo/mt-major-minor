@@ -23,8 +23,8 @@ units (e.g., N·m or dyn·cm). The software also plots trinity of beach-balls (D
 
 ## 1 METHODOLOGY
 
-The suite implements the novel theory of tectonics-compatible decomposition of non-double-couple
-(non-DC) seismic moment tensors (MT) introduced by Hallo et al. (2017, 2019). This approach 
+The suite implements a tectonics-compatible decomposition of non-double-couple
+(non-DC) seismic moment tensors (MT) following Hallo et al. (2017, 2019). This approach 
 decomposes an MT with a **significant CLVD** component into **major DC** and **minor DC** sub-sources 
 while **preserving** the orientation of the dominant principal stress axis (P or T axis, i.e., 
 a physically compatible decomposition). Rather than representing tensile crack opening or closing 
@@ -32,15 +32,15 @@ a physically compatible decomposition). Rather than representing tensile crack o
 shear faulting across differently oriented fault segments.
 
 Assuming eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
-V1, V2, and V3, Hallo et al. (2017) define the major and minor DC moment tensors as
+V1, V2, and V3, the major and minor DC moment tensors are defined as
 MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
 MT<sub>minor</sub> = L3(-V1<sup>T</sup>V1 + V3<sup>T</sup>V3). In this formulation, the major MT is 
-the best double-couple (DC) approximation of a shear seismic source, under the additional constraint that 
+the dominant double-couple (DC) approximation of a shear seismic source, under the additional constraint that 
 the dominant principal stress axis (axis associated with L1) is preserved for both the major and minor MTs.
 The full potential of this method was demonstrated by Hallo et al. (2019) on 
 the 2018 northern Osaka M6.1 earthquake.
 
-This innovative decomposition scheme, originally formulated by Hallo et al. (2017),
+This tectonics-compatible decomposition scheme, as formalized by Hallo et al. (2017),
 fundamentally differs from conventional approaches such as standard ISO/CLVD/DC or classical
 major/minor DC decompositions. Unlike the classical major/minor DC approach (which merely 
 maximizes the scalar seismic moment of the major DC without preserving the dominant principal eigenvector, 
