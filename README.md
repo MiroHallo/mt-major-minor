@@ -31,8 +31,8 @@ a physically compatible decomposition). Rather than representing tensile crack o
 (which would require a significant ISO component), the non-DC part is interpreted here as complex 
 shear faulting across differently oriented fault segments.
 
-Assuming eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
-V1, V2, and V3, the major and minor DC moment tensors are defined as
+Adopting the notation of Hallo et al. (2017), assuming eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| 
+with respective eigenvectors V1, V2, and V3, the major and minor DC moment tensors are defined as
 MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
 MT<sub>minor</sub> = L3(-V1<sup>T</sup>V1 + V3<sup>T</sup>V3). In this formulation, the major MT is 
 the dominant double-couple (DC) approximation of a shear seismic source, under the additional constraint that 
