@@ -23,25 +23,27 @@ units (e.g., N·m or dyn·cm). The software also plots trinity of beach-balls (D
 
 ## 1 METHODOLOGY
 
-The suite uses the theory of tectonics-compatible decomposition of non-double-couple
-(non-DC) seismic moment tensors (MT) by Hallo et al. (2017, 2019). It decomposes a MT
-with **significant CLVD** component into **major DC** and **minor DC** sources
-**preserving** directions of the three principal stress axes (P-, T- and N-axis). Let us
-assume eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
-V1, V2, and V3. Then, Hallo et al. (2017) defined the major and minor DC moment tensors as
+The suite implements the novel theory of tectonics-compatible decomposition of non-double-couple
+(non-DC) seismic moment tensors (MT) introduced by Hallo et al. (2017, 2019). This approach 
+decomposes an MT with a **significant CLVD** component into **major DC** and **minor DC** sub-sources 
+while **preserving** the orientation of the dominant principal stress axis (P or T axis, i.e., 
+a physically compatible decomposition).
+Assuming eigenvalues of the non-DC MT as |L1| ≥ |L2| ≥ |L3| with respective eigenvectors
+V1, V2, and V3, Hallo et al. (2017) define the major and minor DC moment tensors as
 MT<sub>major</sub> = L2(-V1<sup>T</sup>V1 + V2<sup>T</sup>V2) and
-MT<sub>minor</sub> = L3(-V1<sup>T</sup>V1 + V3<sup>T</sup>V3). In such formulation,
-the major MT is the best DC approximation of a shear seismic source, under additional 
-assumption of preserved main principal stress axis (axis with L1) of the major and minor MTs.
-The full potential of this method has been demonstrated by Hallo et al. (2019) on the 2018
-northern Osaka M6.1 earthquake.
+MT<sub>minor</sub> = L3(-V1<sup>T</sup>V1 + V3<sup>T</sup>V3). In this formulation, the major MT is 
+the best double-couple (DC) approximation of a shear seismic source, under the additional constraint that 
+the dominant principal stress axis (axis associated with L1) is preserved for both the major and minor MTs.
+The full potential of this method was demonstrated by Hallo et al. (2019) on 
+the 2018 northern Osaka M6.1 earthquake.
 
-This novel decomposition scheme, originally formulated by Hallo et al. (2017),
+This innovative decomposition scheme, originally formulated by Hallo et al. (2017),
 fundamentally differs from conventional approaches such as standard ISO/CLVD/DC or classical
-major/minor double-couple (DC) decompositions. Unlike the classical major/minor DC
-approach (which merely maximizes the scalar seismic moment of the major DC
-without preserving the principal eigenvectors), this method preserves the dominant
-eigenvector and produces two DC mechanisms consistent with the tectonic stress field.
+major/minor DC decompositions. Unlike the classical major/minor DC approach (which merely 
+maximizes the scalar seismic moment of the major DC without preserving the dominant principal eigenvector, 
+leaving the minor DC as a purely mathematical, non-physical remainder), 
+this method preserves the dominant eigenvector and yields two physically meaningful DC mechanisms 
+that remain fully consistent with the regional tectonic stress field.
 
 Next, there are two main tectonic regimes allowing complex faulting, both of which
 are encompassed by the decomposition definition above (based on the sign of L1):
