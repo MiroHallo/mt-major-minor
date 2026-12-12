@@ -40,7 +40,7 @@ the dominant principal stress axis (axis associated with L1) is preserved for bo
 The full potential of this method was demonstrated by Hallo et al. (2019) on 
 the 2018 northern Osaka M6.1 earthquake.
 
-This tectonics-compatible decomposition scheme, as formalized by Hallo et al. (2017),
+This tectonics-compatible decomposition scheme, as utilized by Hallo et al. (2017),
 fundamentally differs from conventional approaches such as standard ISO/CLVD/DC or classical
 major/minor DC decompositions. Unlike the classical major/minor DC approach (which merely 
 maximizes the scalar seismic moment of the major DC without preserving the dominant principal eigenvector, 
