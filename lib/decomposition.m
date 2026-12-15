@@ -2,17 +2,38 @@ function [Strikes, Dips, Rakes, ISO, CLVD, DC] = decomposition(MT)
 % DECOMPOSITION Determines ISO, CLVD, DC source components from
 % a 3x3 seismic moment tensor defined in Cartesian coordinates
 % by Aki and Richards (North, East, Down).
-% 
+%
 % Author: Miroslav HALLO
-% 
 % Copyright (C) 2026 Miroslav Hallo
 % This program is published under the GNU General Public License (GNU GPL).
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% INPUT:
+% MT - 3x3 symmetric moment tensor matrix (Aki and Richards)
+%
+% OUTPUT:
+% Strikes - 1x2 vector of strikes for both nodal planes [deg]
+% Dips - 1x2 vector of dips for both nodal planes [deg]
+% Rakes - 1x2 vector of rakes for both nodal planes [deg]
+% ISO - Volumetric (isotropic) part [-1 to 1] (negative is implosion)
+% CLVD - Compensated Linear Vector Dipole part [-1 to 1] (negative is rupture closing)
+% DC - Double-couple part [0 to 1]
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% Input validation
+if ~isnumeric(MT) || ~isreal(MT)
+    error('decomposition:InvalidInput', ...
+          'Expected a real numeric matrix.');
+end
 if ~isequal(size(MT), [3, 3])
     error('decomposition:InvalidSize', ...
           'Expected 3x3 matrix, got size [%s].', num2str(size(MT)));
+end
+if any(~isfinite(MT(:)))
+    error('decomposition:NonFiniteInput', ...
+          'Input moment tensor contains NaN or Inf values.');
 end
 
 % Allocation
@@ -23,9 +44,12 @@ ISO = 0.0;
 CLVD = 0.0;
 DC = 0.0;
 
+% Symmetrize moment tensor matrix (to be numerically safe)
+MT = 0.5 * (MT + MT.');
+
 % Check for zero matrix
 max_eig_MT = max(abs(eig(MT)));
-if max_eig_MT == 0
+if max_eig_MT <= realmin('double')
     return
 end
 
@@ -33,6 +57,9 @@ end
 trace_val = trace(MT) / 3;
 ISO = trace_val / max_eig_MT;
 MT_dev = MT - diag([trace_val trace_val trace_val]);
+
+% Symmetrize moment tensor matrix (to be numerically safe)
+MT_dev = 0.5 * (MT_dev + MT_dev.');
 
 % Check if deviatoric part is zero (pure isotropic source)
 max_eig_dev = max(abs(eig(MT_dev)));

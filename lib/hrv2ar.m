@@ -3,12 +3,20 @@ function mt_a = hrv2ar(mt)
 % From [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp] to [Mxx, Myy, Mzz, Mxy, Mxz, Myz].
 %
 % Author: Miroslav HALLO
-%
 % Copyright (C) 2026 Miroslav Hallo
 % This program is published under the GNU General Public License (GNU GPL).
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% INPUT:
+% mt - 1x6 vector of seismic moment tensor in Harvard (GCMT) notation
+%
+% OUTPUT:
+% mt_a - 1x6 vector of seismic moment tensor in Aki and Richards notation
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+% Input validation
 if ~isvector(mt) || numel(mt) ~= 6
     error('hrv2ar:InvalidSize', ...
           'Expected vector of 6 components, got size [%s].', num2str(size(mt)));
