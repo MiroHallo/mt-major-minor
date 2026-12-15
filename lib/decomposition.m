@@ -61,15 +61,17 @@ MT_dev = MT - diag([trace_val trace_val trace_val]);
 % Symmetrize moment tensor matrix (to be numerically safe)
 MT_dev = 0.5 * (MT_dev + MT_dev.');
 
+% Eigenvalues and eigenvectors of deviatoric tensor (not guaranteed sort order)
+[V, D] = eig(MT_dev);
+Lvect = diag(D);
+
 % Check if deviatoric part is zero (pure isotropic source)
-max_eig_dev = max(abs(eig(MT_dev)));
+max_eig_dev = max(abs(Lvect));
 if max_eig_dev <= 100 * eps(max_eig_MT)
     return
 end
 
 % Eigenvalues and eigenvectors of deviatoric tensor (sorted ascending)
-[V, D] = eig(MT_dev);
-Lvect = diag(D);
 [L, Li] = sort(Lvect, 'ascend');
 
 % For two nodal planes
