@@ -60,7 +60,7 @@ mt_file = 'example_mt.txt';
 DPI = 300;
 
 % Size of font for output figure titles
-FONT_SZ = 14;
+FONT_SZ = 12;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -205,53 +205,55 @@ for eve = 1:total
 
     % -------------------------------------------------------------
     % Display in MATLAB window
-    disp('--------------------------------------')
+    if true
+        disp('--------------------------------------')
 
-    disp('INPUT MT:')
-    % Moment Tensor in Harvard notation
-    disp(['Full MT (Harvard', scale_str, '):'])
-    disp(num2str(mt_full_hrv))
+        disp('INPUT MT:')
+        % Moment Tensor in Harvard notation
+        disp(['Full MT (Harvard', scale_str, '):'])
+        disp(num2str(mt_full_hrv))
 
-    % ISO / CLVD / DC decomposition
-    disp('Full MT - ISO/CLVD/DC decomposition [%]:')
-    disp([num2str(ISOF*100,'%6.1f'),' ', num2str(CLVDF*100,'%6.1f'), ' ', ...
-        num2str(DCF*100,'%6.1f')] )
-    disp('--------------------------------------')
+        % ISO / CLVD / DC decomposition
+        disp('Full MT - ISO/CLVD/DC decomposition [%]:')
+        disp([num2str(ISOF*100,'%6.1f'),' ', num2str(CLVDF*100,'%6.1f'), ' ', ...
+            num2str(DCF*100,'%6.1f')] )
+        disp('--------------------------------------')
 
-    disp('DECOMPOSITION:')
-    % Decomposed MT in Harvard notation
-    disp(['Deviatoric MT (Harvard', scale_str, '):'])
-    disp(num2str(mt_dev_hrv))
-    disp(['Major DC MT (Harvard', scale_str, '):'])
-    disp(num2str(mt_maj_hrv))
-    disp(['Minor DC MT (Harvard', scale_str, '):'])
-    disp(num2str(mt_min_hrv))
+        disp('DECOMPOSITION:')
+        % Decomposed MT in Harvard notation
+        disp(['Deviatoric MT (Harvard', scale_str, '):'])
+        disp(num2str(mt_dev_hrv))
+        disp(['Major DC MT (Harvard', scale_str, '):'])
+        disp(num2str(mt_maj_hrv))
+        disp(['Minor DC MT (Harvard', scale_str, '):'])
+        disp(num2str(mt_min_hrv))
 
-    % Strike / Dip / Rake
-    disp('Deviatoric MT - Strike/Dip/Rake [deg]:')
-    disp(num2str([Strikes0(1), Dips0(1), Rakes0(1)],'%6.1f '))
-    disp(num2str([Strikes0(2), Dips0(2), Rakes0(2)],'%6.1f '))
-    disp('Major DC - Strike/Dip/Rake [deg]:')
-    disp(num2str([Strikes1(1), Dips1(1), Rakes1(1)],'%6.1f '))
-    disp(num2str([Strikes1(2), Dips1(2), Rakes1(2)],'%6.1f '))
-    disp('Minor DC - Strike/Dip/Rake [deg]:')
-    disp(num2str([Strikes2(1), Dips2(1), Rakes2(1)],'%6.1f '))
-    disp(num2str([Strikes2(2), Dips2(2), Rakes2(2)],'%6.1f '))
+        % Strike / Dip / Rake
+        disp('Deviatoric MT - Strike/Dip/Rake [deg]:')
+        disp(num2str([Strikes0(1), Dips0(1), Rakes0(1)],'%6.1f '))
+        disp(num2str([Strikes0(2), Dips0(2), Rakes0(2)],'%6.1f '))
+        disp('Major DC - Strike/Dip/Rake [deg]:')
+        disp(num2str([Strikes1(1), Dips1(1), Rakes1(1)],'%6.1f '))
+        disp(num2str([Strikes1(2), Dips1(2), Rakes1(2)],'%6.1f '))
+        disp('Minor DC - Strike/Dip/Rake [deg]:')
+        disp(num2str([Strikes2(1), Dips2(1), Rakes2(1)],'%6.1f '))
+        disp(num2str([Strikes2(2), Dips2(2), Rakes2(2)],'%6.1f '))
 
-    % Scalar seismic moment ratio
-    disp('Deviatoric MT - Scalar seismic moment ratio Major_DC/Minor_DC [%]:')
-    disp([num2str(Cdc1*100,'%5.1f'),' vs ', num2str(Cdc2*100,'%5.1f')] )
+        % Scalar seismic moment ratio
+        disp('Deviatoric MT - Scalar seismic moment ratio Major_DC/Minor_DC [%]:')
+        disp([num2str(Cdc1*100,'%5.1f'),' vs ', num2str(Cdc2*100,'%5.1f')] )
 
-    disp('Full MT - Scalar seismic moment ratio ISO/Major_DC/Minor_DC [%]:')
-    disp([num2str(iso_pct2,'%5.1f'),' ', num2str(maj_pct2,'%5.1f'), ' ', ...
-        num2str(min_pct2,'%5.1f')] )
+        disp('Full MT - Scalar seismic moment ratio ISO/Major_DC/Minor_DC [%]:')
+        disp([num2str(iso_pct2,'%5.1f'),' ', num2str(maj_pct2,'%5.1f'), ' ', ...
+            num2str(min_pct2,'%5.1f')] )
 
-    % Scalar seismic moments (M0), only for real-units MTs
-    if exponent >= real_M0_exp
-        disp('Scalar seismic moments M0 (in input units):')
-        disp('Full MT, Deviatoric MT, Major DC MT, Minor DC MT')
-        disp([num2str(M0_ful,'%.4e'), ' ', num2str(M0_dev,'%.4e'), ' ', ...
-              num2str(M0_maj,'%.4e'), ' ', num2str(M0_min,'%.4e')])
+        % Scalar seismic moments (M0), only for real-units MTs
+        if exponent >= real_M0_exp
+            disp('Scalar seismic moments M0 (in input units):')
+            disp('Full MT, Deviatoric MT, Major DC MT, Minor DC MT')
+            disp([num2str(M0_ful,'%.4e'), ' ', num2str(M0_dev,'%.4e'), ' ', ...
+                num2str(M0_maj,'%.4e'), ' ', num2str(M0_min,'%.4e')])
+        end
     end
 
     % -------------------------------------------------------------
@@ -316,6 +318,8 @@ for eve = 1:total
     % -------------------------------------------------------------
     % Plot results
 
+    MT_sum = MT_maj + MT_min;
+
     % Figure of full input MT
     figure('Color', 'w')
     plotBB(MTa);
@@ -361,8 +365,8 @@ for eve = 1:total
     axis off
 
     nexttile
-    plotBBclear(ten2vec(MT_dev));
-    title('Deviatoric non-DC', 'FontWeight', 'normal', 'FontSize', FONT_SZ)
+    plotBBclear(ten2vec(MT_sum));
+    title('Total (100 %)', 'FontWeight', 'normal', 'FontSize', FONT_SZ)
     axis equal
     axis off
 
@@ -452,10 +456,19 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
 % MT_min - Decomposed Minor DC moment tensor
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
+    
+    % Input validation
+    if ~isnumeric(MT) || ~isreal(MT)
+        error('maj_min_dc_decomp:InvalidInput', ...
+              'Expected a real numeric matrix.');
+    end
     if ~isequal(size(MT), [3, 3])
         error('maj_min_dc_decomp:InvalidSize', ...
-            'Expected 3x3 matrix, got size [%s].', num2str(size(MT)));
+              'Expected 3x3 matrix, got size [%s].', num2str(size(MT)));
+    end
+    if any(~isfinite(MT(:)))
+        error('maj_min_dc_decomp:NonFiniteInput', ...
+              'Input moment tensor contains NaN or Inf values.');
     end
     
     % Allocation
@@ -464,7 +477,7 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
     MT_maj = zeros(3, 3);
     MT_min = zeros(3, 3);
     
-    % Symmetrize to match real-symmetric solver behavior
+    % Symmetrize moment tensor matrix (to be numerically safe)
     MT = 0.5 * (MT + MT.');
     
     % Check for zero matrix
@@ -477,6 +490,9 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
     trace_val = trace(MT) / 3;
     MT_iso = diag([trace_val, trace_val, trace_val]);
     MT_dev = MT - MT_iso;
+    
+    % Symmetrize moment tensor matrix (to be numerically safe)
+    MT_dev = 0.5 * (MT_dev + MT_dev.');
     
     % Check if deviatoric part is zero (pure isotropic source)
     max_eig_dev = max(abs(eig(MT_dev)));
