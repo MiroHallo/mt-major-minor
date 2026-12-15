@@ -494,15 +494,15 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
     % Symmetrize moment tensor matrix (to be numerically safe)
     MT_dev = 0.5 * (MT_dev + MT_dev.');
     
+    % Eigenvalues and eigenvectors of deviatoric tensor (not guaranteed sort order)
+    [V, D] = eig(MT_dev);
+    Lvect = diag(D);
+    
     % Check if deviatoric part is zero (pure isotropic source)
-    max_eig_dev = max(abs(eig(MT_dev)));
+    max_eig_dev = max(abs(Lvect));
     if max_eig_dev <= 100 * eps(max_eig_MT)
         return
     end
-    
-    % Eigenvalues and eigenvectors of deviatoric tensor (sorted ascending)
-    [V, D] = eig(MT_dev);
-    Lvect = diag(D);
     
     % Sort eigenvalues and eigenvectors by absolute value (sorted descending)
     [~, Li] = sort(abs(Lvect), 'descend');
