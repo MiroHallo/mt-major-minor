@@ -133,7 +133,6 @@ for eve = 1:total
     end
     outfile = sprintf('%s_%s', timestamp, eve_name);
 
-    disp('======================================')
     disp(eve_name)
 
     % -------------------------------------------------------------
@@ -202,59 +201,6 @@ for eve = 1:total
     M0_dev = dev_m0raw * scale_factor;
     M0_maj = major_m0raw * scale_factor;
     M0_min = minor_m0raw * scale_factor;
-
-    % -------------------------------------------------------------
-    % Display in MATLAB window
-    if true
-        disp('--------------------------------------')
-
-        disp('INPUT MT:')
-        % Moment Tensor in Harvard notation
-        disp(['Full MT (Harvard', scale_str, '):'])
-        disp(num2str(mt_full_hrv))
-
-        % ISO / CLVD / DC decomposition
-        disp('Full MT - ISO/CLVD/DC decomposition [%]:')
-        disp([num2str(ISOF*100,'%6.1f'),' ', num2str(CLVDF*100,'%6.1f'), ' ', ...
-            num2str(DCF*100,'%6.1f')] )
-        disp('--------------------------------------')
-
-        disp('DECOMPOSITION:')
-        % Decomposed MT in Harvard notation
-        disp(['Deviatoric MT (Harvard', scale_str, '):'])
-        disp(num2str(mt_dev_hrv))
-        disp(['Major DC MT (Harvard', scale_str, '):'])
-        disp(num2str(mt_maj_hrv))
-        disp(['Minor DC MT (Harvard', scale_str, '):'])
-        disp(num2str(mt_min_hrv))
-
-        % Strike / Dip / Rake
-        disp('Deviatoric MT - Strike/Dip/Rake [deg]:')
-        disp(num2str([Strikes0(1), Dips0(1), Rakes0(1)],'%6.1f '))
-        disp(num2str([Strikes0(2), Dips0(2), Rakes0(2)],'%6.1f '))
-        disp('Major DC - Strike/Dip/Rake [deg]:')
-        disp(num2str([Strikes1(1), Dips1(1), Rakes1(1)],'%6.1f '))
-        disp(num2str([Strikes1(2), Dips1(2), Rakes1(2)],'%6.1f '))
-        disp('Minor DC - Strike/Dip/Rake [deg]:')
-        disp(num2str([Strikes2(1), Dips2(1), Rakes2(1)],'%6.1f '))
-        disp(num2str([Strikes2(2), Dips2(2), Rakes2(2)],'%6.1f '))
-
-        % Scalar seismic moment ratio
-        disp('Deviatoric MT - Scalar seismic moment ratio Major_DC/Minor_DC [%]:')
-        disp([num2str(Cdc1*100,'%5.1f'),' vs ', num2str(Cdc2*100,'%5.1f')] )
-
-        disp('Full MT - Scalar seismic moment ratio ISO/Major_DC/Minor_DC [%]:')
-        disp([num2str(iso_pct2,'%5.1f'),' ', num2str(maj_pct2,'%5.1f'), ' ', ...
-            num2str(min_pct2,'%5.1f')] )
-
-        % Scalar seismic moments (M0), only for real-units MTs
-        if exponent >= real_M0_exp
-            disp('Scalar seismic moments M0 (in input units):')
-            disp('Full MT, Deviatoric MT, Major DC MT, Minor DC MT')
-            disp([num2str(M0_ful,'%.4e'), ' ', num2str(M0_dev,'%.4e'), ' ', ...
-                num2str(M0_maj,'%.4e'), ' ', num2str(M0_min,'%.4e')])
-        end
-    end
 
     % -------------------------------------------------------------
     % Save in ASCII text file
