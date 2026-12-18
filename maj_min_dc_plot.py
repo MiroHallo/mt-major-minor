@@ -7,7 +7,8 @@
 # Revision 2017/02: The first version of the function
 # Revision 2018/12: Enhanced version
 # Revision 2026/04: New Python version
-# Tested with: Python 3.14.4, Matplotlib 3.11.2, NumPy 2.5.5, ObsPy 1.5.2
+# Tested with: Python 3.14.4 (targeted on 3.9+), Matplotlib 3.11.2, NumPy 2.5.5
+#              ObsPy 1.5.2
 # Method:
 # Hallo, M., Asano, K., Gallovic, F. (2017): Bayesian inference and
 #      interpretation of centroid moment tensors of the 2016 Kumamoto
@@ -57,6 +58,9 @@ from obspy.imaging.beachball import beach as bb, mt2plane, MomentTensor
 # Scalar seismic moment ratio of the Major DC moment tensor
 # Scalar seismic moment ratio of the Minor DC moment tensor
 # Color of beach-balls
+# Label above Major DC
+# Label above Minor DC
+# Label with detailed information below Minor DC
 
 INPUT_DATA = {
     "sdr": [52.4, 76.8, 163.7],
@@ -66,6 +70,9 @@ INPUT_DATA = {
     "ratio_major": 0.632,
     "ratio_minor": 0.368,
     "facecolor": "crimson",
+    "label_major": "Major DC",
+    "label_minor": "Minor DC",
+    "label_detail": "",
 }
 
 # Output path
@@ -76,6 +83,9 @@ DPI = 600
 
 # Display ratio values above MTs (True / False)?
 PLABELS = True
+
+# Plot also the input non-DC moment tensor alone (True / False)?
+PFULLMT = True
 
 
 # =============================================================================
@@ -91,6 +101,9 @@ class TrinityClass:
     ratio_major: float
     ratio_minor: float
     facecolor: str = 'crimson'
+    label_major: str = 'Major DC'
+    label_minor: str = 'Minor DC'
+    label_detail: str = ''
 
     def __post_init__(self) -> None:
         """Validates input arrays and parameters."""
@@ -127,7 +140,7 @@ class TrinityClass:
             setattr(self, fi, float(value))
 
         # Check str constants
-        fields = ['facecolor']
+        fields = ['facecolor', 'label_major', 'label_minor', 'label_detail']
         for fi in fields:
             value = getattr(self, fi)
             if not isinstance(value, str):
@@ -140,7 +153,8 @@ class TrinityClass:
 
 # Plot trinity of beach-balls
 def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
-                    dpi: int = 600, plabels: bool = True) -> None:
+                    dpi: int = 600, plabels: bool = True,
+                    pfullmt: bool = True) -> None:
     """
     Plot trinity of beach-balls.
 
@@ -149,22 +163,27 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
         base_path (Union[Path, str]): Full path for output files.
         dpi (int): Dots per inch for output figures.
         plabels (bool): Display ratio values above MTs?
+        pfullmt (bool): Plot also the input non-DC moment tensor alone?
     Returns:
         None
     """
     # Constants
-    lw_out = 0.8  # Linewidth of outher circle
+    lw_out = 0.8  # Linewidth of outer circle
     lw_in = 0.4  # Linewidth of inner lines (in full MT)
     lw_dc = 0.8  # Linewidth of DC focal planes (in full MT)
     cm_to_inch = 1 / 2.54
 
     # Check inputs
+    if not isinstance(inp, TrinityClass):
+        raise ValueError("inp must be an instance of TrinityClass")
     if not isinstance(base_path, (Path, str)):
         raise ValueError("base_path must be a Path or str")
     if isinstance(dpi, bool) or not isinstance(dpi, int):
         raise ValueError("dpi must be an integer number")
     if not isinstance(plabels, bool):
         raise ValueError("plabels must be a bool")
+    if not isinstance(pfullmt, bool):
+        raise ValueError("pfullmt must be a bool")
 
     # Prepare output path
     base_path = Path(base_path)
@@ -190,52 +209,47 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
 
     # ------------------------------------
     # Plot input non-DC moment tensor
-    fig = plt.figure(figsize=(6 * cm_to_inch, 6 * cm_to_inch))
-    ax = plt.axes()
-    plt.axis('off')
-    ax.axes.get_xaxis().set_visible(False)
-    ax.axes.get_yaxis().set_visible(False)
+    if pfullmt:
+        fig, ax = plt.subplots(figsize=(6 * cm_to_inch, 6 * cm_to_inch))
+        ax.set_axis_off()
 
-    #  Input deviatoric (non-DC) MT
-    full = bb(mt0.flatten(), xy=(0, 0), linewidth=lw_in,
-              facecolor=inp.facecolor, edgecolor='black', zorder=1, width=200)
-    ax.add_collection(full)
-    dc_lines = bb(inp.sdr, xy=(0, 0), linewidth=lw_dc, facecolor='none',
-                  edgecolor='gray', zorder=2, nofill=True, width=200)
-    ax.add_collection(dc_lines)
-    out_circ = plt.Circle((0, 0), radius=200/2, facecolor='none',
-                          edgecolor='black', linewidth=lw_out, zorder=3)
-    ax.add_patch(out_circ)
+        #  Input deviatoric (non-DC) MT
+        full = bb(mt0.flatten(), xy=(0, 0), linewidth=lw_in,
+                  facecolor=inp.facecolor, edgecolor='black', zorder=1,
+                  width=200)
+        ax.add_collection(full)
+        dc_lines = bb(inp.sdr, xy=(0, 0), linewidth=lw_dc, facecolor='none',
+                      edgecolor='gray', zorder=2, nofill=True, width=200)
+        ax.add_collection(dc_lines)
+        out_circ = plt.Circle((0, 0), radius=200/2, facecolor='none',
+                              edgecolor='black', linewidth=lw_out, zorder=3)
+        ax.add_patch(out_circ)
 
-    # Text labels
-    if plabels:
-        ax.text(0, 100 + 20, "Deviatoric MT",
-                ha='center', va='top', fontsize=9)
+        # Text labels
+        if plabels:
+            ax.text(0, 100 + 20, "Deviatoric MT",
+                    ha='center', va='top', fontsize=9)
 
-    # Equal axis
-    ax.relim()
-    ax.autoscale_view()
-    ax.set_aspect("equal", adjustable="box")
+        # Equal axis
+        ax.set_xlim(-101, 101)
+        if plabels:
+            ax.set_ylim(-101, 126)
+        else:
+            ax.set_ylim(-101, 101)
+        ax.set_aspect("equal", adjustable="box")
+        fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
 
-    if plabels:
-        fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.01)
-    else:
-        fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
-
-    # Save file
-    full_mt_path = Path(full_mt_path)
-    full_mt_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(full_mt_path, dpi=dpi)
-    plt.close(fig)
-    print(f"[+] SUCCESS: Saved to '{full_mt_path}'")
+        # Save file
+        full_mt_path = Path(full_mt_path)
+        full_mt_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(full_mt_path, dpi=dpi)
+        plt.close(fig)
+        print(f"[+] SUCCESS: Saved to '{full_mt_path}'")
 
     # ------------------------------------
     # Plot trinity of beach-balls
-    fig = plt.figure(figsize=(18 * cm_to_inch, 6 * cm_to_inch))
-    ax = plt.axes()
-    plt.axis('off')
-    ax.axes.get_xaxis().set_visible(False)
-    ax.axes.get_yaxis().set_visible(False)
+    fig, ax = plt.subplots(figsize=(18 * cm_to_inch, 6 * cm_to_inch))
+    ax.set_axis_off()
 
     # 1. Major DC MT
     if na1 > 1e-3:
@@ -268,22 +282,26 @@ def plot_bb_trinity(inp: TrinityClass, base_path: Union[Path, str],
 
     # Text labels
     if plabels:
-        ax.text(0, 100 + 20, f"Major DC ({inp.ratio_major * 100:.1f} %)",
-                ha='center', va='top', fontsize=9)
-        ax.text(200, 100 + 20, f"Minor DC ({inp.ratio_minor * 100:.1f} %)",
-                ha='center', va='top', fontsize=9)
-        ax.text(400, 100 + 20, "Total (100 %)",
-                ha='center', va='top', fontsize=9)
+        maj_txt = f"{inp.label_major} ({inp.ratio_major * 100:.1f} %)"
+        min_txt = f"{inp.label_minor} ({inp.ratio_minor * 100:.1f} %)"
+        tot_txt = "Total (100 %)"
+        ax.text(0, 100 + 20, maj_txt, ha='center', va='top', fontsize=9)
+        ax.text(200, 100 + 20, min_txt, ha='center', va='top', fontsize=9)
+        ax.text(400, 100 + 20, tot_txt, ha='center', va='top', fontsize=9)
+        # Detailed label
+        if inp.label_detail:
+            ax.text(200, 0.01, inp.label_detail,
+                    transform=ax.get_xaxis_transform(),
+                    ha='center', va='bottom', fontsize=7)
 
     # Equal axis
-    ax.relim()
-    ax.autoscale_view()
-    ax.set_aspect("equal", adjustable="box")
-
+    ax.set_xlim(-101, 501)
     if plabels:
-        fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.01)
+        ax.set_ylim(-101, 126)
     else:
-        fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+        ax.set_ylim(-101, 101)
+    ax.set_aspect("equal", adjustable="box")
+    fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
 
     # Save file
     trinity_path = Path(trinity_path)
@@ -309,7 +327,7 @@ def main() -> None:
     CURRENT_EVENT = TrinityClass(**INPUT_DATA)
 
     print("[*] Plot trinity of beach-balls")
-    plot_bb_trinity(CURRENT_EVENT, OUTPUT_PATH, DPI, PLABELS)
+    plot_bb_trinity(CURRENT_EVENT, OUTPUT_PATH, DPI, PLABELS, PFULLMT)
 
 
 # -----------------------------------------------------------------------------

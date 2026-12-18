@@ -11,8 +11,8 @@
 % E-mail: hallo@karel.troja.mff.cuni.cz
 % Revision 2017/02: The first version of the function
 % Revision 2018/12: Enhanced version
-% Revision 2026/04: New Matlab version
-% Tested in Matlab R2025b
+% Revision 2026/04: New Matlab version (R2020b+)
+% Tested with Matlab R2023b, R2025b (targeted on R2020b+)
 % Method:
 % Hallo, M., Asano, K., Gallovic, F. (2017): Bayesian inference and
 %      interpretation of centroid moment tensors of the 2016 Kumamoto
@@ -51,16 +51,19 @@ addpath(fullfile(projRoot, 'lib'));
 % INPUT:
 
 % ASCII text file with Moment Tensors in Harvard notation (GCMT format)
-% [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp, Text]
-% Note: Input components can be in normalized units (arbitrary scale).
-% The decomposition preserves relative ratios, not absolute seismic moments.
-mt_file = 'example_mt.txt';
+%   [Mrr, Mtt, Mpp, Mrt, Mrp, Mtp, Text]
+%   Note: Input components can be in normalized units (arbitrary scale).
+%   The decomposition preserves relative ratios, not absolute seismic moments.
+MT_FILE = 'example_mt.txt';
+
+% Target output folder for figures and results
+OUT_FOLDER = 'results_matlab';
 
 % Dots per inch for output figures
-DPI = 300;
+DPI = 600;
 
 % Size of font for output figure titles
-FONT_SZ = 12;
+FONT_SZ = 10;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -68,7 +71,7 @@ FONT_SZ = 12;
 real_M0_exp = 5;  % Minimum exponent for real M0 units (10^real_M0_exp)
 
 % Create directory for results
-resDir = fullfile(projRoot, 'results_matlab');
+resDir = fullfile(projRoot, OUT_FOLDER);
 if ~exist(resDir, 'dir')
     mkdir(resDir);
 end
@@ -77,7 +80,7 @@ end
 timestamp = datetime('now', 'Format', 'yyyyMMdd_HHmmss');
 
 % Read file with Moment Tensors
-fid = fopen(mt_file,'r');
+fid = fopen(MT_FILE,'r');
 if fid == -1
     disp('ERROR: Input file not found!');
     return
@@ -264,28 +267,35 @@ for eve = 1:total
     % -------------------------------------------------------------
     % Plot results
 
+    % Total summed MT
     MT_sum = MT_maj + MT_min;
 
     % Figure of full input MT
-    figure('Color', 'w')
-    plotBB(MTa);
+    width_cm = 6;
+    height_cm = 6;
+    fi1 = figure('Units', 'centimeters', 'Position', [2, 2, width_cm, height_cm], 'Color', [1 1 1]);
+    plotBBclear(MTa);
     title('Input full MT', 'FontWeight', 'normal', 'FontSize', FONT_SZ)
     axis equal
     axis off
     filename = fullfile(resDir, [outfile,'_full_MT.png']);
-    exportgraphics(gcf, filename, 'Resolution', DPI)
+    exportgraphics(fi1, filename, 'Resolution', DPI, 'BackgroundColor', 'white');
 
     % Figure of input deviatoric MT
-    figure('Color', 'w')
-    plotBB(ten2vec(MT_dev));
+    width_cm = 6;
+    height_cm = 6;
+    fi2 = figure('Units', 'centimeters', 'Position', [2, 2, width_cm, height_cm], 'Color', [1 1 1]);
+    plotBBclear(ten2vec(MT_dev));
     title('Deviatoric MT', 'FontWeight', 'normal', 'FontSize', FONT_SZ)
     axis equal
     axis off
     filename = fullfile(resDir, [outfile,'_deviatoric_MT.png']);
-    exportgraphics(gcf, filename, 'Resolution', DPI)
+    exportgraphics(fi2, filename, 'Resolution', DPI, 'BackgroundColor', 'white');
 
     % Plot Major and Minor MT
-    figure('Color', 'w')
+    width_cm = 18;
+    height_cm = 6;
+    fi3 = figure('Units', 'centimeters', 'Position', [2, 2, width_cm, height_cm], 'Color', [1 1 1]);
     tileH = tiledlayout(1, 3, 'TileSpacing', 'none', 'Padding', 'compact');
 
     nexttile
@@ -318,10 +328,10 @@ for eve = 1:total
 
     % Save figure
     filename = fullfile(resDir, [outfile,'_trinity_MT.png']);
-    exportgraphics(gcf, filename, 'Resolution', DPI)
+    exportgraphics(fi3, filename, 'Resolution', DPI, 'BackgroundColor', 'white');
 
     % Close figures
-    close all;
+    close([fi1, fi2, fi3])
 end
 
 % Remove unused lines (skipped events)
@@ -329,6 +339,17 @@ major_sdr1_all = major_sdr1_all(1:outcount, :);
 major_sdr2_all = major_sdr2_all(1:outcount, :);
 minor_sdr1_all = minor_sdr1_all(1:outcount, :);
 minor_sdr2_all = minor_sdr2_all(1:outcount, :);
+
+% Sorts pairs of nodal planes to be consistent with the 1st event
+[major_sdr1_all(:,1), major_sdr1_all(:,2), major_sdr1_all(:,3), ...
+ major_sdr2_all(:,1), major_sdr2_all(:,2), major_sdr2_all(:,3)] = sortnodals(...
+ major_sdr1_all(:,1), major_sdr1_all(:,2), major_sdr1_all(:,3), ...
+ major_sdr2_all(:,1), major_sdr2_all(:,2), major_sdr2_all(:,3));
+
+[minor_sdr1_all(:,1), minor_sdr1_all(:,2), minor_sdr1_all(:,3), ...
+ minor_sdr2_all(:,1), minor_sdr2_all(:,2), minor_sdr2_all(:,3)] = sortnodals(...
+ minor_sdr1_all(:,1), minor_sdr1_all(:,2), minor_sdr1_all(:,3), ...
+ minor_sdr2_all(:,1), minor_sdr2_all(:,2), minor_sdr2_all(:,3));
 
 % Save combined Major and Minor DC focal mechanisms
 summary_outputs = {
@@ -367,7 +388,7 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
 %
 % Author: Miroslav HALLO
 % E-mail: hallo@karel.troja.mff.cuni.cz
-% Tested with Matlab R2025b
+% Tested with Matlab R2023b, R2025b (targeted on R2020b+)
 % Method:
 % Hallo, M., Asano, K., Gallovic, F. (2017): Bayesian inference and
 %      interpretation of centroid moment tensors of the 2016 Kumamoto
@@ -396,10 +417,10 @@ function [MT_iso, MT_dev, MT_maj, MT_min] = maj_min_dc_decomp(MT)
 % MT - 3x3 symmetric moment tensor matrix (Aki and Richards)
 %
 % OUTPUT:
-% MT_iso - Decomposed Isotropic (ISO) moment tensor
-% MT_dev - Decomposed Deviatoric moment tensor
-% MT_maj - Decomposed Major DC moment tensor
-% MT_min - Decomposed Minor DC moment tensor
+% MT_iso - Decomposed Isotropic (ISO) moment tensor (3x3 matrix)
+% MT_dev - Decomposed Deviatoric moment tensor (3x3 matrix)
+% MT_maj - Decomposed Major DC moment tensor (3x3 matrix)
+% MT_min - Decomposed Minor DC moment tensor (3x3 matrix)
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     

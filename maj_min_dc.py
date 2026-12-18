@@ -4,7 +4,7 @@
 #
 # Author: Miroslav HALLO
 # E-mail: hallo@karel.troja.mff.cuni.cz
-# Tested with: Python 3.14.4, NumPy 2.5.5
+# Tested with: Python 3.14.4 (targeted on 3.9+), NumPy 2.5.5
 # Description: This software package decomposes a non-double-couple (non-DC)
 #              seismic moment tensor into two double-couple (DC) seismic moment
 #              tensors consistent with the tectonic stress field (by preserving
@@ -57,6 +57,12 @@ from maj_min_dc_plot import TrinityClass, plot_bb_trinity
 #   Note: Input components can be in normalized units (arbitrary scale).
 #   The decomposition preserves relative ratios, not absolute seismic moments.
 INPUT_FILE = 'example_mt.txt'
+
+# Target output folder for figures and results
+OUT_FOLDER = 'results'
+
+# Dots per inch for output figures
+DPI = 600
 
 
 # =============================================================================
@@ -149,6 +155,57 @@ def ar2hrv(mt_a: np.ndarray) -> np.ndarray:
     mt[[4, 5]] = -mt[[4, 5]]
 
     return mt
+
+
+# -----------------------------------------------------------------------------
+# Sorts pairs of nodal planes to be consistent with the 1st event
+def sortnodals(strike1: np.ndarray, dip1: np.ndarray, rake1: np.ndarray,
+               strike2: np.ndarray, dip2: np.ndarray, rake2: np.ndarray
+               ) -> tuple:
+    """
+    Sorts pairs of nodal planes to be consistent with the 1st event.
+
+    Args:
+        strike1 - Vector of strikes for the 1st nodal plane [deg]
+        dip1    - Vector of dips for the 1st nodal plane [deg]
+        rake1   - Vector of rakes for the 1st nodal plane [deg]
+        strike2 - Vector of strikes for the 2nd nodal plane [deg]
+        dip2    - Vector of dips for the 2nd nodal plane [deg]
+        rake2   - Vector of rakes for the 2nd nodal plane [deg]
+    Returns:
+        strike1, dip1, rake1 - Sorted parameters for the 1st nodal plane [deg]
+        strike2, dip2, rake2 - Sorted parameters for the 2nd nodal plane [deg]
+    """
+    s1 = np.array(strike1, dtype=float, copy=True)
+    d1 = np.array(dip1, dtype=float, copy=True)
+    r1 = np.array(rake1, dtype=float, copy=True)
+    s2 = np.array(strike2, dtype=float, copy=True)
+    d2 = np.array(dip2, dtype=float, copy=True)
+    r2 = np.array(rake2, dtype=float, copy=True)
+
+    if s1.size <= 1:
+        return s1, d1, r1, s2, d2, r2
+
+    def ang_diff(a: np.ndarray, b: float) -> np.ndarray:
+        return np.abs(np.mod(a - b + 180.0, 360.0) - 180.0)
+
+    # Distance if kept vs swapped relative to the 1st event (vectorized)
+    d_keep = (
+        ang_diff(s1, s1[0]) + np.abs(d1 - d1[0]) + ang_diff(r1, r1[0]) +
+        ang_diff(s2, s2[0]) + np.abs(d2 - d2[0]) + ang_diff(r2, r2[0])
+    )
+    d_swap = (
+        ang_diff(s2, s1[0]) + np.abs(d2 - d1[0]) + ang_diff(r2, r1[0]) +
+        ang_diff(s1, s2[0]) + np.abs(d1 - d2[0]) + ang_diff(r1, r2[0])
+    )
+
+    idx = d_swap < d_keep
+    # Swap elements where dSwap is smaller
+    s1[idx], s2[idx] = s2[idx].copy(), s1[idx].copy()
+    d1[idx], d2[idx] = d2[idx].copy(), d1[idx].copy()
+    r1[idx], r2[idx] = r2[idx].copy(), r1[idx].copy()
+
+    return s1, d1, r1, s2, d2, r2
 
 
 # -----------------------------------------------------------------------------
@@ -329,7 +386,7 @@ def main():
     proj_root = Path(__file__).parent.resolve()
 
     # Create directory for results
-    res_dir = proj_root / "results"
+    res_dir = proj_root / OUT_FOLDER
     res_dir.mkdir(parents=True, exist_ok=True)
 
     # Prepare timestamp (Format: yyyyMMdd_HHmmss)
@@ -554,11 +611,28 @@ def main():
         base_out_path = res_dir / f"{timestamp}_{eve_name}"
 
         # Plot trinity of beach-balls
-        plot_bb_trinity(trinity_data, base_out_path, 600, True)
+        plot_bb_trinity(trinity_data, base_out_path, DPI, True, True)
 
     # -------------------------------------------
     # Save combined Major and Minor DC focal mechanisms
     print("[*] Save combined Major and Minor DCs")
+
+    # Convert lists of (strike, dip, rake) tuples to [N x 3] NumPy arrays
+    major_sdr1_all = np.asarray(major_sdr1_all, dtype=float)
+    major_sdr2_all = np.asarray(major_sdr2_all, dtype=float)
+    minor_sdr1_all = np.asarray(minor_sdr1_all, dtype=float)
+    minor_sdr2_all = np.asarray(minor_sdr2_all, dtype=float)
+
+    # Sort pairs of nodal planes to be consistent with the 1st event
+    if major_sdr1_all.shape[0] > 1:
+        res_maj = sortnodals(*major_sdr1_all.T, *major_sdr2_all.T)
+        major_sdr1_all = np.column_stack(res_maj[:3])
+        major_sdr2_all = np.column_stack(res_maj[3:])
+
+        res_min = sortnodals(*minor_sdr1_all.T, *minor_sdr2_all.T)
+        minor_sdr1_all = np.column_stack(res_min[:3])
+        minor_sdr2_all = np.column_stack(res_min[3:])
+
     summary_outputs = [
         ("major_DC_sdr1.txt", "MAJOR", "1st nodal plane", major_sdr1_all),
         ("major_DC_sdr2.txt", "MAJOR", "2nd nodal plane", major_sdr2_all),
