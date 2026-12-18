@@ -97,7 +97,7 @@ Python or MATLAB, Matrix Methods, Cross-Platform (Windows, Linux, macOS)
     *   Dual-Language Implementation: Complete transition from MATLAB to Python 3.9+ architecture.
 
 *   **2.0 — Refactored Release** | April 2026
-    *   Modernization: Fully ported to MATLAB R2025b with industry-standard directory structure
+    *   Modernization: Fully ported to MATLAB R2020b+ with industry-standard directory structure
     *   UX/I-O: Robust ASCII parser, intuitive variable naming, and refined graphical reports
 
 *   **1.3 — Initial Release** | March 2019
@@ -115,7 +115,7 @@ Install Python dependencies via pip:
 pip install -r requirements.txt
 ```
 
-MATLAB: Tested on version R2025b
+MATLAB: R2020b or higher (tested on R2023b and R2025b)
 
 MATLAB Toolboxes: Codes do not require any additional Matlab Toolboxes.
 
@@ -215,4 +215,4 @@ If you use this tools suite, please cite both the original methodology papers (p
 > Hallo, M., Oprsal, I., Asano, K., Gallovic, F. (2019). Seismotectonics of the 2018 Northern Osaka M6.1 earthquake and its aftershocks: joint movements on strike-slip and reverse faults in inland Japan. Earth, Planets and Space, 71:34. [https://doi.org/10.1186/s40623-019-1016-8](https://doi.org/10.1186/s40623-019-1016-8)
 
 ### For the specific software version:
-> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.1.1) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
+> Hallo, M. (2026). Major and Minor decomposition of non-DC earthquake source (v3.1.2) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.19342063](https://doi.org/10.5281/zenodo.19342063)
